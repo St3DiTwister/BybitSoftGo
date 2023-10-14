@@ -1,0 +1,6 @@
+thread: 1
+delay: 10
+delay_deviation: 0
+
+checkBalance:
+  limit: 0

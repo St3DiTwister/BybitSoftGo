@@ -1,0 +1,1 @@
+acc_name;email;ip:port:login:pass;api_key;api_secret;address_deposit;private_key_evm;address_evm
