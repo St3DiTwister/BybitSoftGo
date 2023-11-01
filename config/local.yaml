@@ -1,6 +1,6 @@
 thread: 1
-delay: 10
+delay: 0
 delay_deviation: 0
-
+proxy_type: socks5
 checkBalance:
   limit: 0

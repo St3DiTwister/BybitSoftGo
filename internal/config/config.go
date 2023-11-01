@@ -7,10 +7,11 @@ import (
 )
 
 type Config struct {
-	Thread         int `yaml:"thread"`
-	Delay          int `yaml:"delay"`
-	DelayDeviation int `yaml:"delay_deviation"`
-	CheckBalance   `yaml:"checkBalance"`
+	Thread         int          `yaml:"thread"`
+	Delay          int          `yaml:"delay"`
+	DelayDeviation int          `yaml:"delay_deviation"`
+	ProxyType      string       `yaml:"proxy_type"`
+	CheckBalance   CheckBalance `yaml:"checkBalance"`
 }
 
 type CheckBalance struct {

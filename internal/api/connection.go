@@ -1,0 +1,161 @@
+package api
+
+import (
+	"BybitSoft/internal/account"
+	"BybitSoft/internal/commonResponse"
+	"BybitSoft/internal/config"
+	"bytes"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"github.com/gookit/slog"
+	"io"
+	"io/ioutil"
+	"log"
+	"net/http"
+	"net/url"
+	"strconv"
+	"time"
+)
+
+type RequestData struct {
+	name        string
+	client      *http.Client
+	api         string
+	apiSecret   string
+	email       string
+	url         string
+	recvWindow  string
+	timeStamp   string
+	accountType string
+}
+
+type MemberTypeResponse struct {
+	commonResponse.CommonResponse `json:",inline"`
+	MemberTypeResult              `json:"result"`
+}
+
+type MemberTypeResult struct {
+	Members []Members `json:"accounts"`
+}
+
+type Members struct {
+	AccountType []string `json:"accountType"`
+}
+
+func NewRequestData(data account.Account, cfg config.Config) (RequestData, error) {
+	rd := RequestData{
+		name:       data.Name,
+		client:     httpClient(cfg.ProxyType + "://" + data.Proxy),
+		api:        data.Api,
+		apiSecret:  data.ApiSecret,
+		email:      data.Email,
+		url:        "https://api.bybit.com",
+		recvWindow: "5000",
+		timeStamp:  time.Now().String(),
+	}
+	body, err := GetAccountType(rd)
+	if err != nil {
+		return RequestData{}, err
+	}
+	var memberTypeResponse MemberTypeResponse
+	err = json.Unmarshal(body, &memberTypeResponse)
+	if err != nil {
+		return RequestData{}, err
+	}
+	accountType := memberTypeResponse.Members[0].AccountType
+	for _, v := range accountType {
+		if v == "SPOT" || v == "UNIFIED" {
+			rd.accountType = v
+			break
+		}
+	}
+
+	return rd, nil
+}
+
+func transport(proxy string) *http.Transport {
+	proxyURL, err := url.Parse(proxy)
+	if err != nil {
+		log.Println(err)
+	}
+
+	return &http.Transport{
+		Proxy: http.ProxyURL(proxyURL),
+	}
+}
+
+func httpClient(proxy string) *http.Client {
+	client := &http.Client{
+		Transport: transport(proxy),
+		Timeout:   10 * time.Second,
+	}
+	return client
+}
+
+func (rd RequestData) SendRequest(method, endPoint, params string) ([]byte, error) {
+
+	now := time.Now()
+	unixNano := now.UnixNano()
+	timeStamp := unixNano / 1000000
+	var signature string
+	var err error
+	var request *http.Request
+	if method == "GET" {
+		hmac256 := hmac.New(sha256.New, []byte(rd.apiSecret))
+		hmac256.Write([]byte(strconv.FormatInt(timeStamp, 10) + rd.api + rd.recvWindow + params))
+		signature = hex.EncodeToString(hmac256.Sum(nil))
+		request, err = http.NewRequest("GET", rd.url+endPoint+"?"+params, nil)
+	} else {
+		hmac256 := hmac.New(sha256.New, []byte(rd.apiSecret))
+		jsonData, err := json.Marshal(params)
+		if err != nil {
+			log.Fatal(err)
+		}
+		hmac256.Write([]byte(strconv.FormatInt(timeStamp, 10) + rd.api + rd.recvWindow + string(jsonData[:])))
+		signature = hex.EncodeToString(hmac256.Sum(nil))
+		request, err = http.NewRequest("POST", rd.url+endPoint, bytes.NewBuffer(jsonData))
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-BAPI-API-KEY", rd.api)
+	request.Header.Set("X-BAPI-SIGN", signature)
+	request.Header.Set("X-BAPI-TIMESTAMP", strconv.FormatInt(timeStamp, 10))
+	request.Header.Set("X-BAPI-SIGN-TYPE", "2")
+	request.Header.Set("X-BAPI-RECV-WINDOW", rd.recvWindow)
+
+	response, err := rd.client.Do(request)
+	if err != nil {
+		return nil, err
+	}
+	defer func(Body io.ReadCloser) {
+		err := Body.Close()
+		if err != nil {
+			log.Fatal("Body.Close() error...", err)
+		}
+	}(response.Body)
+	elapsed := time.Since(now).Seconds()
+	slog.Debugf("%s took %v seconds \n", endPoint, elapsed)
+	body, _ := ioutil.ReadAll(response.Body)
+	return body, nil
+}
+
+func (rd RequestData) CheckProxy() ([]byte, error) {
+	request, _ := http.NewRequest("GET", "https://ifconfig.me/all.json", nil)
+	response, err := rd.client.Do(request)
+	if err != nil {
+		return nil, err
+	}
+	defer func(Body io.ReadCloser) {
+		err := Body.Close()
+		if err != nil {
+			log.Fatal("Error...")
+		}
+	}(response.Body)
+	body, _ := ioutil.ReadAll(response.Body)
+	return body, nil
+}

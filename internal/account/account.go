@@ -1,9 +1,8 @@
 package account
 
 import (
-	"BybitSoft/internal/lib/logger/sl"
 	"bufio"
-	"log/slog"
+	"github.com/gookit/slog"
 	"os"
 	"strings"
 )
@@ -17,22 +16,16 @@ type Account struct {
 	ToAddress string
 }
 
-// name;email;proxy;api;api_secret;to_address
-
-func InitAccounts(log *slog.Logger) *[]Account {
-	const op = "account.InitAccounts"
-
-	log = log.With(slog.String("op", op))
-
+func InitAccounts() *[]Account {
 	f, err := os.Open("accounts.txt")
 	if err != nil {
-		log.Error("can't open the file to init accounts", sl.Err(err))
+		slog.Error("can't open the file to init accounts", err)
 		panic(1)
 	}
 	defer func(f *os.File) {
 		err := f.Close()
 		if err != nil {
-			log.Error("can't close the file", sl.Err(err))
+			slog.Error("can't close the file", err)
 		}
 	}(f)
 	var accounts []Account
@@ -47,7 +40,7 @@ func InitAccounts(log *slog.Logger) *[]Account {
 		account.Email = accountData[1]
 
 		proxyLine := strings.Split(accountData[2], ":")
-		proxy := proxyLine[2] + ":" + proxyLine[3] + "@" + proxyLine[0] + proxyLine[1]
+		proxy := proxyLine[2] + ":" + proxyLine[3] + "@" + proxyLine[0] + ":" + proxyLine[1]
 
 		account.Proxy = proxy
 
@@ -59,7 +52,7 @@ func InitAccounts(log *slog.Logger) *[]Account {
 	}
 
 	if err := scanner.Err(); err != nil {
-		log.Error("read error", sl.Err(err))
+		slog.Error("read error", err)
 		panic(1)
 	}
 
