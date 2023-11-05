@@ -8,6 +8,7 @@ import (
 
 type Config struct {
 	Thread         int          `yaml:"thread"`
+	Debug          bool         `yaml:"debug"`
 	Delay          int          `yaml:"delay"`
 	DelayDeviation int          `yaml:"delay_deviation"`
 	ProxyType      string       `yaml:"proxy_type"`
@@ -15,7 +16,7 @@ type Config struct {
 }
 
 type CheckBalance struct {
-	Limit int `yaml:"limit"`
+	Limit float64 `yaml:"limit"`
 }
 
 func MustLoad() *Config {

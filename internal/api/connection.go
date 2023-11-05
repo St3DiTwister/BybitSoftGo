@@ -55,6 +55,12 @@ func NewRequestData(data account.Account, cfg config.Config) (RequestData, error
 		recvWindow: "5000",
 		timeStamp:  time.Now().String(),
 	}
+
+	_, err := rd.CheckProxy()
+	if err != nil {
+		return RequestData{}, err
+	}
+
 	body, err := GetAccountType(rd)
 	if err != nil {
 		return RequestData{}, err
@@ -139,23 +145,31 @@ func (rd RequestData) SendRequest(method, endPoint, params string) ([]byte, erro
 		}
 	}(response.Body)
 	elapsed := time.Since(now).Seconds()
-	slog.Debugf("%s took %v seconds \n", endPoint, elapsed)
+	slog.Debugf("%s took %v seconds", endPoint, elapsed)
 	body, _ := ioutil.ReadAll(response.Body)
 	return body, nil
 }
 
 func (rd RequestData) CheckProxy() ([]byte, error) {
 	request, _ := http.NewRequest("GET", "https://ifconfig.me/all.json", nil)
+
+	defer func() {
+		if r := recover(); r != nil {
+		}
+	}()
+
 	response, err := rd.client.Do(request)
 	if err != nil {
 		return nil, err
 	}
+
 	defer func(Body io.ReadCloser) {
 		err := Body.Close()
 		if err != nil {
 			log.Fatal("Error...")
 		}
 	}(response.Body)
+
 	body, _ := ioutil.ReadAll(response.Body)
 	return body, nil
 }

@@ -14,6 +14,6 @@ func OutputErr(message string, email string, err error) {
 		message = "Unknown error, read more in DEBUG logs"
 	}
 
-	slog.Error(HandleWithEmail(message, email), "\n")
-	slog.Debug(err, "\n")
+	slog.Error(HandleWithEmail(message, email))
+	slog.Debug(err)
 }

@@ -7,12 +7,17 @@ import (
 	"BybitSoft/internal/config"
 	"BybitSoft/internal/handler"
 	"BybitSoft/internal/lib/logger"
+	"BybitSoft/internal/utils"
 	"encoding/json"
-	"fmt"
 	"github.com/gookit/slog"
+	"github.com/xuri/excelize/v2"
 	"math"
+	"os/exec"
+	"path/filepath"
+	"sort"
 	"strconv"
 	"sync"
+	"time"
 )
 
 type BalanceResponse struct {
@@ -47,6 +52,7 @@ type CoinTicker struct {
 
 type AccountBalance struct {
 	Email    string
+	Name     string
 	Balances []Balance
 }
 
@@ -56,10 +62,62 @@ type Balance struct {
 	UsdEquivalent float64
 }
 
-func StartCheckBalance(acc account.Account, cfg config.Config, wg *sync.WaitGroup) {
+const moduleName = "CheckBalance"
+
+func StartCheckBalance(accounts *[]account.Account, cfg *config.Config) {
+	var wg sync.WaitGroup
+	var m sync.Mutex
+
+	count := 0
+	logger.SetupModuleLogger(moduleName, cfg.Debug)
+	tasksCount := len(*accounts)
+
+	slog.Info("App is running")
+	slog.Info("Total accounts:", tasksCount)
+	slog.Info("Task:\t", moduleName)
+	utils.LogCfg(*cfg)
+
+	successesCount := 0
+	var balances []AccountBalance
+	// TODO: Инициализация аккаунтов во время запуска софта
+
+	for _, acc := range *accounts {
+
+		go checkBalance(acc, *cfg, &wg, &m, &successesCount, &balances)
+		count += 1
+
+		wg.Add(1)
+		if cfg.Thread == 1 {
+			wg.Wait()
+			if cfg.Delay != 0 {
+				sleep := utils.GetTimeSleep(*cfg)
+				slog.Info("Sleep: ", sleep.Seconds(), "seconds")
+				time.Sleep(sleep)
+			}
+		} else if count%cfg.Thread == 0 || (tasksCount == count && count < cfg.Thread) {
+			wg.Wait()
+		}
+	}
+	slog.Info("Success:", successesCount, "/", tasksCount)
+
+	path, err := writeExcel(balances)
+	if err != nil {
+		slog.Error("Cannot create excel file", err)
+		return
+	}
+
+	cmd := exec.Command("cmd", "/"+string(path[0]), "start", path)
+	err = cmd.Start()
+	if err != nil {
+		slog.Error("Cannot open excel file", err)
+	}
+
+}
+
+func checkBalance(acc account.Account, cfg config.Config, wg *sync.WaitGroup, m *sync.Mutex, success *int, balances *[]AccountBalance) {
 	defer wg.Done()
-	logger.SetupModuleLogger("CheckBalance")
 	requestData, err := api.NewRequestData(acc, cfg)
+
 	if err != nil {
 		handler.OutputErr("Cannot get member type", acc.Email, err)
 		return
@@ -122,18 +180,24 @@ func StartCheckBalance(acc account.Account, cfg config.Config, wg *sync.WaitGrou
 
 	accountBalance := collectBalances(
 		acc.Email,
+		acc.Name,
 		balanceResponseSpot.CoinsBalance.Coins,
 		balanceResponseFund.CoinsBalance.Coins,
-		tickerResponse.Tickers)
+		tickerResponse.Tickers, cfg.CheckBalance.Limit)
 
-	fmt.Println(accountBalance)
+	m.Lock()
+	*balances = append(*balances, accountBalance)
+	*success += 1
+	m.Unlock()
+
 	slog.Info("Success! Information about ByBit account balance is received. Email: ", acc.Email)
 
 }
 
-func collectBalances(email string, coinsSpot []CoinBalance, coinsFund []CoinBalance, tickers []CoinTicker) AccountBalance {
+func collectBalances(email, name string, coinsSpot []CoinBalance, coinsFund []CoinBalance, tickers []CoinTicker, limit float64) AccountBalance {
 	var accountBalance AccountBalance
 	accountBalance.Email = email
+	accountBalance.Name = name
 
 	for _, coin := range coinsSpot {
 		var balance Balance
@@ -153,8 +217,9 @@ func collectBalances(email string, coinsSpot []CoinBalance, coinsFund []CoinBala
 				}
 			}
 		}
-
-		accountBalance.Balances = append(accountBalance.Balances, balance)
+		if balance.UsdEquivalent >= limit {
+			accountBalance.Balances = append(accountBalance.Balances, balance)
+		}
 
 	}
 
@@ -178,9 +243,83 @@ func collectBalances(email string, coinsSpot []CoinBalance, coinsFund []CoinBala
 			}
 		}
 
-		accountBalance.Balances = append(accountBalance.Balances, balance)
+		if balance.UsdEquivalent >= limit {
+			accountBalance.Balances = append(accountBalance.Balances, balance)
+		}
 
 	}
 
 	return accountBalance
+}
+
+func writeExcel(balances []AccountBalance) (string, error) {
+	var err error
+	f := excelize.NewFile()
+	defer func() {
+		err = f.Close()
+	}()
+	index, err := f.NewSheet("Main")
+	if err != nil {
+		return "", err
+	}
+	f.SetActiveSheet(index)
+
+	coinSet := make(map[string]bool)
+	for _, balance := range balances {
+		for _, coin := range balance.Balances {
+			_, ok := coinSet[coin.Coin]
+			if !ok {
+				coinSet[coin.Coin] = true
+			}
+		}
+	}
+	coins := make([]string, 0)
+	for k, _ := range coinSet {
+		coins = append(coins, k)
+	}
+	err = f.SetSheetRow("Main", "A1", &[]string{"Name", "Email"})
+	err = f.SetSheetRow("Main", "C1", &coins)
+	if err != nil {
+		return "", err
+	}
+
+	sort.Slice(balances, func(i, j int) (less bool) {
+		return balances[i].Name < balances[j].Name
+	})
+
+	lineNumber := 2
+	var coinFind bool
+	for _, balance := range balances {
+		line := make([]string, 0)
+		line = append(line, balance.Name)
+		line = append(line, balance.Email)
+		for _, v := range coins {
+			coinFind = false
+			for _, coin := range balance.Balances {
+				if v == coin.Coin {
+					line = append(line, strconv.FormatFloat(coin.Balance, 'f', -1, 64))
+					coinFind = true
+				}
+			}
+			if !coinFind {
+				line = append(line, "0")
+			}
+		}
+		cell := "A" + strconv.Itoa(lineNumber)
+		err = f.SetSheetRow("Main", cell, &line)
+		if err != nil {
+			return "", err
+		}
+		lineNumber++
+	}
+	now := time.Now()
+	pathFile := "output/" + moduleName + "/" + now.Format("02.01") + "/" + strconv.Itoa(int(now.Unix())) + ".xlsx"
+	if err = f.SaveAs(pathFile); err != nil {
+		return "", err
+	}
+	absPath, err := filepath.Abs(pathFile)
+	if err != nil {
+		return "", err
+	}
+	return absPath, err
 }

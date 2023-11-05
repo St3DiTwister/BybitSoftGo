@@ -3,6 +3,7 @@ package utils
 import (
 	"BybitSoft/internal/config"
 	"encoding/json"
+	"github.com/gookit/slog"
 	"log"
 	"math/rand"
 	"time"
@@ -16,9 +17,9 @@ func GetTimeSleep(cfg config.Config) time.Duration {
 }
 
 func LogCfg(cfg config.Config) {
-	empJSON, err := json.MarshalIndent(cfg, "", "  ")
+	empJSON, err := json.MarshalIndent(cfg, "\t\t\t\t  ", "  ")
 	if err != nil {
 		log.Fatalf(err.Error())
 	}
-	log.Printf("\n\nConfig: \n %s\n", string(empJSON))
+	slog.Printf("Config: \n\t\t\t\t  %s\n", string(empJSON))
 }
