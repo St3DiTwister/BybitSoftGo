@@ -7,6 +7,7 @@ import (
 )
 
 func SetupModuleLogger(moduleName string, debug bool) {
+	slog.Reset()
 	slog.Configure(func(logger *slog.SugaredLogger) {
 		f := logger.Formatter.(*slog.TextFormatter)
 		f.EnableColor = true
@@ -23,7 +24,6 @@ func SetupModuleLogger(moduleName string, debug bool) {
 		h1.SetFormatter(ff)
 		logger.PushHandler(h1)
 	})
-	//defer slog.MustClose()
 	if debug {
 		slog.SetLogLevel(slog.LevelByName("DEBUG"))
 	} else {

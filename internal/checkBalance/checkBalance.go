@@ -1,7 +1,6 @@
 package checkBalance
 
 import (
-	"BybitSoft/internal/account"
 	"BybitSoft/internal/api"
 	"BybitSoft/internal/commonResponse"
 	"BybitSoft/internal/config"
@@ -64,26 +63,25 @@ type Balance struct {
 
 const moduleName = "CheckBalance"
 
-func StartCheckBalance(accounts *[]account.Account, cfg *config.Config) {
+func StartCheckBalance(tasks *[]api.RequestData, cfg *config.Config) {
 	var wg sync.WaitGroup
 	var m sync.Mutex
 
 	count := 0
 	logger.SetupModuleLogger(moduleName, cfg.Debug)
-	tasksCount := len(*accounts)
+	tasksCount := len(*tasks)
 
 	slog.Info("App is running")
-	slog.Info("Total accounts:", tasksCount)
+	slog.Info("Total account:", tasksCount)
 	slog.Info("Task:\t", moduleName)
 	utils.LogCfg(*cfg)
 
 	successesCount := 0
 	var balances []AccountBalance
-	// TODO: Инициализация аккаунтов во время запуска софта
 
-	for _, acc := range *accounts {
+	for _, task := range *tasks {
 
-		go checkBalance(acc, *cfg, &wg, &m, &successesCount, &balances)
+		go checkBalance(task, *cfg, &wg, &m, &successesCount, &balances)
 		count += 1
 
 		wg.Add(1)
@@ -114,73 +112,67 @@ func StartCheckBalance(accounts *[]account.Account, cfg *config.Config) {
 
 }
 
-func checkBalance(acc account.Account, cfg config.Config, wg *sync.WaitGroup, m *sync.Mutex, success *int, balances *[]AccountBalance) {
+func checkBalance(task api.RequestData, cfg config.Config, wg *sync.WaitGroup, m *sync.Mutex, success *int, balances *[]AccountBalance) {
 	defer wg.Done()
-	requestData, err := api.NewRequestData(acc, cfg)
 
+	body, err := api.GetBalanceSpot(task)
 	if err != nil {
-		handler.OutputErr("Cannot get member type", acc.Email, err)
-		return
-	}
-
-	body, err := api.GetBalanceSpot(requestData)
-	if err != nil {
-		handler.OutputErr("Cannot get spot balance", acc.Email, err)
+		handler.OutputErr("Cannot get spot balance", task.Email, err)
 		return
 	}
 
 	var balanceResponseSpot BalanceResponse
 	if err = json.Unmarshal(body, &balanceResponseSpot); err != nil {
-		handler.OutputErr("Cannot unmarshal balanceResponseSpot body", acc.Email, err)
+		handler.OutputErr("Cannot unmarshal balanceResponseSpot body", task.Email, err)
 		return
 	}
 
 	err = balanceResponseSpot.CheckSuccess()
 	if err != nil {
-		handler.OutputErr("", acc.Email, err)
+		handler.OutputErr("", task.Email, err)
 		return
 	}
 
-	body, err = api.GetBalanceFund(requestData)
+	body, err = api.GetBalanceFund(task)
 	if err != nil {
-		handler.OutputErr("Cannot get fund balance", acc.Email, err)
+		handler.OutputErr("Cannot get fund balance", task.Email, err)
 		return
 	}
 
 	var balanceResponseFund BalanceResponse
 	if err = json.Unmarshal(body, &balanceResponseFund); err != nil {
-		handler.OutputErr("Cannot unmarshal balanceResponseFund body", acc.Email, err)
+		handler.OutputErr("Cannot unmarshal balanceResponseFund body", task.Email, err)
 		return
 	}
 
 	err = balanceResponseFund.CheckSuccess()
 	if err != nil {
-		handler.OutputErr("", acc.Email, err)
+		handler.OutputErr("", task.Email, err)
 		return
 	}
 
-	body, err = api.GetTickers(requestData)
+	body, err = api.GetTickers(task)
 	if err != nil {
-		handler.OutputErr("Cannot get ticker info", acc.Email, err)
+		handler.OutputErr("Cannot get ticker info", task.Email, err)
 		return
 	}
 
 	var tickerResponse TickerResponse
 	err = json.Unmarshal(body, &tickerResponse)
 	if err != nil {
-		handler.OutputErr("Cannot unmarshal tickerResponse body", acc.Email, err)
+		handler.OutputErr("Cannot unmarshal tickerResponse body", task.Email, err)
 		return
 	}
 
 	err = tickerResponse.CheckSuccess()
 	if err != nil {
-		handler.OutputErr("", acc.Email, err)
+		handler.OutputErr("", task.Email, err)
 		return
 	}
 
 	accountBalance := collectBalances(
-		acc.Email,
-		acc.Name,
+		task.Email,
+		task.Name,
 		balanceResponseSpot.CoinsBalance.Coins,
 		balanceResponseFund.CoinsBalance.Coins,
 		tickerResponse.Tickers, cfg.CheckBalance.Limit)
@@ -190,7 +182,7 @@ func checkBalance(acc account.Account, cfg config.Config, wg *sync.WaitGroup, m 
 	*success += 1
 	m.Unlock()
 
-	slog.Info("Success! Information about ByBit account balance is received. Email: ", acc.Email)
+	slog.Info("Success! Information about ByBit account balance is received. Email: ", task.Email)
 
 }
 
@@ -274,7 +266,7 @@ func writeExcel(balances []AccountBalance) (string, error) {
 		}
 	}
 	coins := make([]string, 0)
-	for k, _ := range coinSet {
+	for k := range coinSet {
 		coins = append(coins, k)
 	}
 	err = f.SetSheetRow("Main", "A1", &[]string{"Name", "Email"})

@@ -4,6 +4,7 @@ import (
 	"BybitSoft/internal/account"
 	"BybitSoft/internal/commonResponse"
 	"BybitSoft/internal/config"
+	"BybitSoft/internal/storage/sqlite"
 	"bytes"
 	"crypto/hmac"
 	"crypto/sha256"
@@ -20,11 +21,11 @@ import (
 )
 
 type RequestData struct {
-	name        string
+	Name        string
 	client      *http.Client
 	api         string
 	apiSecret   string
-	email       string
+	Email       string
 	url         string
 	recvWindow  string
 	timeStamp   string
@@ -44,38 +45,48 @@ type Members struct {
 	AccountType []string `json:"accountType"`
 }
 
-func NewRequestData(data account.Account, cfg config.Config) (RequestData, error) {
+func NewRequestData(acc account.Account, cfg config.Config, sql *sqlite.Storage) (RequestData, error) {
 	rd := RequestData{
-		name:       data.Name,
-		client:     httpClient(cfg.ProxyType + "://" + data.Proxy),
-		api:        data.Api,
-		apiSecret:  data.ApiSecret,
-		email:      data.Email,
+		Name:       acc.Name,
+		client:     httpClient(cfg.ProxyType + "://" + acc.Proxy),
+		api:        acc.Api,
+		apiSecret:  acc.ApiSecret,
+		Email:      acc.Email,
 		url:        "https://api.bybit.com",
 		recvWindow: "5000",
 		timeStamp:  time.Now().String(),
 	}
 
-	_, err := rd.CheckProxy()
-	if err != nil {
-		return RequestData{}, err
+	if cfg.CheckProxy {
+		_, err := rd.CheckProxy()
+		if err != nil {
+			return RequestData{}, err
+		}
 	}
 
-	body, err := GetAccountType(rd)
-	if err != nil {
-		return RequestData{}, err
-	}
-	var memberTypeResponse MemberTypeResponse
-	err = json.Unmarshal(body, &memberTypeResponse)
-	if err != nil {
-		return RequestData{}, err
-	}
-	accountType := memberTypeResponse.Members[0].AccountType
-	for _, v := range accountType {
-		if v == "SPOT" || v == "UNIFIED" {
-			rd.accountType = v
-			break
+	if acc.Type == "" {
+		body, err := GetAccountType(rd)
+		if err != nil {
+			return RequestData{}, err
 		}
+		var memberTypeResponse MemberTypeResponse
+		err = json.Unmarshal(body, &memberTypeResponse)
+		if err != nil {
+			return RequestData{}, err
+		}
+		accountType := memberTypeResponse.Members[0].AccountType
+		for _, v := range accountType {
+			if v == "SPOT" || v == "UNIFIED" {
+				rd.accountType = v
+				_, err = sql.SaveAccount(acc.Email, v)
+				if err != nil {
+					slog.Debug("cannot save account to sql", err)
+				}
+				break
+			}
+		}
+	} else {
+		rd.accountType = acc.Type
 	}
 
 	return rd, nil

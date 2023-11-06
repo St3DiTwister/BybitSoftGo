@@ -5,15 +5,14 @@ import (
 	"fmt"
 )
 
-// []Account, waitingGroup, logger, config
-
 func main() {
+	app.Init()
 	fmt.Println("---- prod by kr1lbo -----")
 	for {
 		var choice string
 		fmt.Println("--------------------------------------------------------")
 		fmt.Println("1 - Check the balance of ByBit accounts\n" +
-			"2 - Sell tokens on ByBit accounts\n" +
+			"2 - Sell tokens on Bybit accounts\n" +
 			"3 - Buy tokens on Bybit accounts\n" +
 			"4 - Get information about the order\n" +
 			"5 - Withdrawal of funds from ByBit accounts to metamasks\n" +

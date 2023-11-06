@@ -1,6 +1,8 @@
-thread: 1
+thread: 3
+debug: false
 delay: 0
 delay_deviation: 0
 proxy_type: socks5
+check_proxy: false
 checkBalance:
   limit: 0

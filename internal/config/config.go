@@ -12,6 +12,7 @@ type Config struct {
 	Delay          int          `yaml:"delay"`
 	DelayDeviation int          `yaml:"delay_deviation"`
 	ProxyType      string       `yaml:"proxy_type"`
+	CheckProxy     bool         `yaml:"check_proxy"`
 	CheckBalance   CheckBalance `yaml:"checkBalance"`
 }
 

@@ -12,11 +12,12 @@ type Account struct {
 	Email     string
 	Proxy     string
 	Api       string
+	Type      string
 	ApiSecret string
 	ToAddress string
 }
 
-func InitAccounts() *[]Account {
+func InitAccounts() []Account {
 	f, err := os.Open("accounts.txt")
 	if err != nil {
 		slog.Error("can't open the file to init accounts", err)
@@ -56,5 +57,5 @@ func InitAccounts() *[]Account {
 		panic(1)
 	}
 
-	return &accounts
+	return accounts
 }
