@@ -2,12 +2,12 @@ package checkBalance
 
 import (
 	"BybitSoft/internal/api"
-	"BybitSoft/internal/commonResponse"
 	"BybitSoft/internal/config"
 	"BybitSoft/internal/handler"
 	"BybitSoft/internal/lib/logger"
 	"BybitSoft/internal/utils"
 	"encoding/json"
+	"fmt"
 	"github.com/gookit/slog"
 	"github.com/xuri/excelize/v2"
 	"math"
@@ -18,36 +18,6 @@ import (
 	"sync"
 	"time"
 )
-
-type BalanceResponse struct {
-	commonResponse.CommonResponse `json:",inline"`
-	CoinsBalance                  CoinsBalance `json:"result"`
-}
-
-type CoinsBalance struct {
-	Coins []CoinBalance `json:"balance"`
-}
-
-type CoinBalance struct {
-	Coin            string `json:"coin"`
-	TransferBalance string `json:"transferBalance"`
-	WalletBalance   string `json:"walletBalance"`
-	Bonus           string `json:"bonus"`
-}
-
-type TickerResponse struct {
-	commonResponse.CommonResponse `json:",inline"`
-	Ticker                        `json:"result"`
-}
-
-type Ticker struct {
-	Tickers []CoinTicker `json:"list"`
-}
-
-type CoinTicker struct {
-	Symbol    string `json:"symbol"`
-	LastPrice string `json:"lastPrice"`
-}
 
 type AccountBalance struct {
 	Email    string
@@ -63,7 +33,8 @@ type Balance struct {
 
 const moduleName = "CheckBalance"
 
-func StartCheckBalance(tasks *[]api.RequestData, cfg *config.Config) {
+func StarterCheckBalance(tasks *[]api.RequestData, cfg *config.Config) {
+	const op = "checkBalance.StarterCheckBalance"
 	var wg sync.WaitGroup
 	var m sync.Mutex
 
@@ -81,7 +52,7 @@ func StartCheckBalance(tasks *[]api.RequestData, cfg *config.Config) {
 
 	for _, task := range *tasks {
 
-		go checkBalance(task, *cfg, &wg, &m, &successesCount, &balances)
+		go startCheckBalance(task, *cfg, &wg, &m, &successesCount, &balances)
 		count += 1
 
 		wg.Add(1)
@@ -100,73 +71,73 @@ func StartCheckBalance(tasks *[]api.RequestData, cfg *config.Config) {
 
 	path, err := writeExcel(balances)
 	if err != nil {
-		slog.Error("Cannot create excel file", err)
+		slog.Error("Cannot create excel file", fmt.Errorf("%s: %w", op, err))
 		return
 	}
 
 	cmd := exec.Command("cmd", "/"+string(path[0]), "start", path)
 	err = cmd.Start()
 	if err != nil {
-		slog.Error("Cannot open excel file", err)
+		slog.Error("Cannot open excel file", fmt.Errorf("%s: %w", op, err))
 	}
 
 }
 
-func checkBalance(task api.RequestData, cfg config.Config, wg *sync.WaitGroup, m *sync.Mutex, success *int, balances *[]AccountBalance) {
+func startCheckBalance(task api.RequestData, cfg config.Config, wg *sync.WaitGroup, m *sync.Mutex, success *int, balances *[]AccountBalance) {
 	defer wg.Done()
-
-	body, err := api.GetBalanceSpot(task)
+	const op = "checkBalance.startCheckBalance"
+	body, err := api.GetBalanceSpot(task, "")
 	if err != nil {
-		handler.OutputErr("Cannot get spot balance", task.Email, err)
+		handler.OutputErr("Cannot get spot balance", task.Email, err, op)
 		return
 	}
 
-	var balanceResponseSpot BalanceResponse
+	var balanceResponseSpot api.BalanceResponse
 	if err = json.Unmarshal(body, &balanceResponseSpot); err != nil {
-		handler.OutputErr("Cannot unmarshal balanceResponseSpot body", task.Email, err)
+		handler.OutputErr("Cannot unmarshal balanceResponseSpot body", task.Email, err, op)
 		return
 	}
 
 	err = balanceResponseSpot.CheckSuccess()
 	if err != nil {
-		handler.OutputErr("", task.Email, err)
+		handler.OutputErr("", task.Email, err, op)
 		return
 	}
 
-	body, err = api.GetBalanceFund(task)
+	body, err = api.GetBalanceFund(task, "")
 	if err != nil {
-		handler.OutputErr("Cannot get fund balance", task.Email, err)
+		handler.OutputErr("Cannot get fund balance", task.Email, err, op)
 		return
 	}
 
-	var balanceResponseFund BalanceResponse
+	var balanceResponseFund api.BalanceResponse
 	if err = json.Unmarshal(body, &balanceResponseFund); err != nil {
-		handler.OutputErr("Cannot unmarshal balanceResponseFund body", task.Email, err)
+		handler.OutputErr("Cannot unmarshal balanceResponseFund body", task.Email, err, op)
 		return
 	}
 
 	err = balanceResponseFund.CheckSuccess()
 	if err != nil {
-		handler.OutputErr("", task.Email, err)
+		handler.OutputErr("", task.Email, err, op)
 		return
 	}
 
-	body, err = api.GetTickers(task)
+	body, err = api.GetTickers(task, "")
 	if err != nil {
-		handler.OutputErr("Cannot get ticker info", task.Email, err)
+		handler.OutputErr("Cannot get ticker info", task.Email, err, op)
 		return
 	}
 
-	var tickerResponse TickerResponse
+	var tickerResponse api.TickerResponse
 	err = json.Unmarshal(body, &tickerResponse)
 	if err != nil {
-		handler.OutputErr("Cannot unmarshal tickerResponse body", task.Email, err)
+		handler.OutputErr("Cannot unmarshal tickerResponse body", task.Email, err, op)
 		return
 	}
 
 	err = tickerResponse.CheckSuccess()
 	if err != nil {
-		handler.OutputErr("", task.Email, err)
+		handler.OutputErr("", task.Email, err, op)
 		return
 	}
 
@@ -186,7 +157,7 @@ func checkBalance(task api.RequestData, cfg config.Config, wg *sync.WaitGroup, m
 
 }
 
-func collectBalances(email, name string, coinsSpot []CoinBalance, coinsFund []CoinBalance, tickers []CoinTicker, limit float64) AccountBalance {
+func collectBalances(email, name string, coinsSpot []api.CoinBalance, coinsFund []api.CoinBalance, tickers []api.CoinTicker, limit float64) AccountBalance {
 	var accountBalance AccountBalance
 	accountBalance.Email = email
 	accountBalance.Name = name
@@ -194,7 +165,7 @@ func collectBalances(email, name string, coinsSpot []CoinBalance, coinsFund []Co
 	for _, coin := range coinsSpot {
 		var balance Balance
 		balance.Coin = coin.Coin
-		balance.Balance, _ = strconv.ParseFloat(coin.WalletBalance, 64)
+		balance.Balance = coin.WalletBalance
 		if balance.Balance == 0 {
 			continue
 		}
@@ -203,7 +174,7 @@ func collectBalances(email, name string, coinsSpot []CoinBalance, coinsFund []Co
 		} else {
 			for _, ticker := range tickers {
 				if ticker.Symbol == balance.Coin+"USDT" {
-					coinLastPrice, _ := strconv.ParseFloat(ticker.LastPrice, 64)
+					coinLastPrice := ticker.LastPrice
 					balance.UsdEquivalent = math.Round(balance.Balance * coinLastPrice)
 					break
 				}
@@ -218,7 +189,7 @@ func collectBalances(email, name string, coinsSpot []CoinBalance, coinsFund []Co
 	for _, coin := range coinsFund {
 		var balance Balance
 		balance.Coin = coin.Coin
-		balance.Balance, _ = strconv.ParseFloat(coin.WalletBalance, 64)
+		balance.Balance = coin.WalletBalance
 		if balance.Balance == 0 {
 			continue
 		}
@@ -227,7 +198,7 @@ func collectBalances(email, name string, coinsSpot []CoinBalance, coinsFund []Co
 		} else {
 			for _, ticker := range tickers {
 				if ticker.Symbol == balance.Coin+"USDT" {
-					coinLastPrice, _ := strconv.ParseFloat(ticker.LastPrice, 64)
+					coinLastPrice := ticker.LastPrice
 					balance.UsdEquivalent = math.Round(balance.Balance * coinLastPrice)
 					balance.Coin = balance.Coin + "_FUND"
 					break

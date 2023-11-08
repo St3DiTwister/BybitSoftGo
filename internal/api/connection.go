@@ -28,7 +28,6 @@ type RequestData struct {
 	Email       string
 	url         string
 	recvWindow  string
-	timeStamp   string
 	accountType string
 }
 
@@ -54,7 +53,6 @@ func NewRequestData(acc account.Account, cfg config.Config, sql *sqlite.Storage)
 		Email:      acc.Email,
 		url:        "https://api.bybit.com",
 		recvWindow: "5000",
-		timeStamp:  time.Now().String(),
 	}
 
 	if cfg.CheckProxy {
@@ -126,13 +124,9 @@ func (rd RequestData) SendRequest(method, endPoint, params string) ([]byte, erro
 		request, err = http.NewRequest("GET", rd.url+endPoint+"?"+params, nil)
 	} else {
 		hmac256 := hmac.New(sha256.New, []byte(rd.apiSecret))
-		jsonData, err := json.Marshal(params)
-		if err != nil {
-			log.Fatal(err)
-		}
-		hmac256.Write([]byte(strconv.FormatInt(timeStamp, 10) + rd.api + rd.recvWindow + string(jsonData[:])))
+		hmac256.Write([]byte(strconv.FormatInt(timeStamp, 10) + rd.api + rd.recvWindow + string(params[:])))
 		signature = hex.EncodeToString(hmac256.Sum(nil))
-		request, err = http.NewRequest("POST", rd.url+endPoint, bytes.NewBuffer(jsonData))
+		request, err = http.NewRequest("POST", rd.url+endPoint, bytes.NewBuffer([]byte(params)))
 	}
 	if err != nil {
 		return nil, err

@@ -6,10 +6,13 @@ import (
 	"BybitSoft/internal/checkBalance"
 	"BybitSoft/internal/config"
 	"BybitSoft/internal/handler"
+	"BybitSoft/internal/internalTransfer"
 	"BybitSoft/internal/lib/logger"
 	"BybitSoft/internal/storage"
 	"BybitSoft/internal/storage/sqlite"
+	"BybitSoft/internal/tradeTokens"
 	"errors"
+	"fmt"
 	"github.com/gookit/slog"
 	"time"
 )
@@ -26,7 +29,22 @@ func Starter(taskNumber string) {
 
 	switch taskNumber {
 	case "1":
-		checkBalance.StartCheckBalance(&tasks, cfg)
+		checkBalance.StarterCheckBalance(&tasks, cfg)
+	case "2":
+		cfg.TradeTokens.Side = "SELL"
+		tradeTokens.StarterTradeTokens(&tasks, cfg)
+	case "3":
+		cfg.TradeTokens.Side = "BUY"
+		tradeTokens.StarterTradeTokens(&tasks, cfg)
+	case "7":
+		cfg.InternalTransfer.From = "FUND"
+		cfg.InternalTransfer.To = "SPOT"
+		internalTransfer.StarterInternalTransfer(&tasks, cfg)
+	case "8":
+		cfg.InternalTransfer.From = "SPOT"
+		cfg.InternalTransfer.To = "FUND"
+		internalTransfer.StarterInternalTransfer(&tasks, cfg)
+
 	}
 
 	elapsed := time.Since(now).Seconds()
@@ -34,6 +52,7 @@ func Starter(taskNumber string) {
 }
 
 func Init() {
+	const op = "app.Init"
 	now := time.Now()
 	cfg = config.MustLoad()
 	accounts := account.InitAccounts()
@@ -43,12 +62,12 @@ func Init() {
 
 	sql, err := sqlite.New()
 	if err != nil {
-		slog.Error("Failed to initialization storage", err)
+		slog.Error("Failed to initialization storage", fmt.Errorf("%s: %w", op, err))
 	} else {
 		for i, acc := range accounts {
 			accountType, err := sql.GetAccountType(acc.Email)
-			if !errors.Is(err, storage.ErrAccountExists) && err != nil {
-				handler.OutputErr("Cannot get account type", acc.Email, err)
+			if !errors.Is(err, storage.ErrAccountNotFound) && err != nil {
+				handler.OutputErr("Cannot get account type from storage", acc.Email, err, op)
 			}
 			accounts[i].Type = accountType
 		}
@@ -57,7 +76,7 @@ func Init() {
 	for _, acc := range accounts {
 		requestData, err := api.NewRequestData(acc, *cfg, sql)
 		if err != nil {
-			handler.OutputErr("Cannot get member type", acc.Email, err)
+			handler.OutputErr("Cannot get member type", acc.Email, err, op)
 			continue
 		}
 		tasks = append(tasks, requestData)

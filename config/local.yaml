@@ -1,8 +1,15 @@
-thread: 3
-debug: false
+thread: 1
+debug: true
 delay: 0
 delay_deviation: 0
 proxy_type: socks5
 check_proxy: false
 checkBalance:
   limit: 0
+tradeTokens:
+  coinPair: BTC-USDT
+  percentListing: 0.01
+  amount: 0
+  amountDeviation: 0
+internalTransfer:
+  coin: USDT

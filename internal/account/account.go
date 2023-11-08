@@ -2,6 +2,7 @@ package account
 
 import (
 	"bufio"
+	"fmt"
 	"github.com/gookit/slog"
 	"os"
 	"strings"
@@ -18,15 +19,16 @@ type Account struct {
 }
 
 func InitAccounts() []Account {
+	const op = "account.InitAccounts"
 	f, err := os.Open("accounts.txt")
 	if err != nil {
-		slog.Error("can't open the file to init accounts", err)
+		slog.Error("can't open the file to init accounts", fmt.Errorf("%s: %w", op, err))
 		panic(1)
 	}
 	defer func(f *os.File) {
 		err := f.Close()
 		if err != nil {
-			slog.Error("can't close the file", err)
+			slog.Error("can't close the file", fmt.Errorf("%s: %w", op, err))
 		}
 	}(f)
 	var accounts []Account
@@ -53,7 +55,7 @@ func InitAccounts() []Account {
 	}
 
 	if err := scanner.Err(); err != nil {
-		slog.Error("read error", err)
+		slog.Error("read error", fmt.Errorf("%s: %w", op, err))
 		panic(1)
 	}
 
