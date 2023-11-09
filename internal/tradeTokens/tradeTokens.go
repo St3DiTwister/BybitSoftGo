@@ -56,30 +56,102 @@ func startTradeTokens(task api.RequestData, cfg config.Config, wg *sync.WaitGrou
 	defer wg.Done()
 	const op = "tradeTokens.startTradeTokens"
 	var Give, Get string
-	if cfg.TradeTokens.Side == "SELL" {
+	if cfg.TradeTokens.Side == "Sell" {
 		Give = cfg.TradeTokens.TradeCoin
 		Get = cfg.TradeTokens.Stable
 	} else {
 		Give = cfg.TradeTokens.Stable
 		Get = cfg.TradeTokens.TradeCoin
 	}
-	fmt.Println(Give, Get)
 
 	symbolInfo, err := getSymbols(task, strings.ReplaceAll(cfg.TradeTokens.CoinPair, "-", ""))
 	if err != nil {
 		return
 	}
-	fmt.Println(symbolInfo)
-	balance, err := getBalance(task, Give)
-	if err != nil {
+
+	attempt := 0
+	var order api.Order
+	for attempt < 3 {
+		attempt += 1
+
+		balance := cfg.TradeTokens.Amount
+		if balance == 0 {
+			balance, err = getBalance(task, Give)
+			if err != nil {
+				return
+			}
+		}
+
+		if balance < symbolInfo.MinTradeQty {
+			err = errors.New("the balance is insufficient for the trade")
+			handler.OutputErr("The balance is less than the minimum trade amount.", task.Email, err, op)
+			return
+		}
+
+		sellPrice, err := getSellPrice(task, cfg)
+		if err != nil {
+			return
+		}
+		if cfg.TradeTokens.Side == "Sell" {
+			sellPrice = sellPrice - (sellPrice * cfg.TradeTokens.PercentListing)
+		} else {
+			sellPrice = sellPrice + (sellPrice * cfg.TradeTokens.PercentListing)
+		}
+
+		pricePrecision := utils.GetPrecision(symbolInfo.MinPricePrecision)
+		sellPrice, _ = utils.TruncFloat(sellPrice, pricePrecision)
+
+		if cfg.TradeTokens.AmountDeviation != 0 {
+			var amountDeviation float64
+			amountDeviation = utils.RandFloat(0, cfg.TradeTokens.AmountDeviation)
+			balance -= amountDeviation
+		}
+
+		var qty float64
+		if cfg.TradeTokens.Side == "Sell" {
+			qty = balance
+		} else {
+			qty = balance / sellPrice
+		}
+
+		qtyPrecision := utils.GetPrecision(symbolInfo.BasePrecision)
+		qty, _ = utils.TruncFloat(qty, qtyPrecision)
+		orderId, err := placeOrder(task, cfg, qty, sellPrice)
+		if err != nil {
+			return
+		}
+
+		order, err = getOrderById(task, orderId)
+		if err != nil {
+			continue
+		}
+
+		if order.OrderStatus != "Filled" {
+			_, err := cancelOrder(task, orderId)
+			if err != nil {
+				continue
+			}
+		}
+
+		break
+	}
+
+	if attempt == 3 {
+		err := errors.New("3 attempts were made, the transaction failed")
+		handler.OutputErr("Failed to execute the trade", task.Email, err, op)
 		return
 	}
 
-	fmt.Println(balance)
+	var message string
+	if cfg.TradeTokens.Side == "Sell" {
+		message = fmt.Sprint("Sold ", order.CumExecQty, " "+Give, " at ", order.AvgPrice, " "+Give+". Revenue: ", order.CumExecValue, Get+".")
+	} else {
+		message = fmt.Sprint("Bought ", order.CumExecQty, " "+Get, " at ", order.AvgPrice, " "+Get+". Amount of purchase: ", order.CumExecValue, Give+".")
+	}
 
 	m.Lock()
 	*success += 1
-	//slog.Info("Success! Information about ByBit account balance is received. Email: ", task.Email)
+	slog.Info("Success!", message, "Email:", task.Email)
 	m.Unlock()
 }
 
@@ -138,7 +210,7 @@ func getSellPrice(task api.RequestData, cfg config.Config) (float64, error) {
 func placeOrder(task api.RequestData, cfg config.Config, qty, price float64) (string, error) {
 	const op = "tradeTokens.placeOrder"
 	symbol := strings.ReplaceAll(cfg.TradeTokens.CoinPair, "-", "")
-	body, err := api.PlaceOrder(task, symbol, cfg.TradeTokens.Side, "LIMIT", qty, price)
+	body, err := api.PlaceOrder(task, symbol, cfg.TradeTokens.Side, "Limit", qty, price)
 	if err != nil {
 		handler.OutputErr("Cannot place order", task.Email, err, op)
 		return "", err
@@ -187,4 +259,58 @@ func getSymbols(task api.RequestData, symbolName string) (api.Symbol, error) {
 	err = errors.New("not find symbols info")
 	handler.OutputErr("", task.Email, err, op)
 	return api.Symbol{}, err
+}
+
+func getOrderById(task api.RequestData, orderId string) (api.Order, error) {
+	const op = "tradeTokens.getOrderById"
+	body, err := api.GetOrders(task, "", orderId, "")
+	if err != nil {
+		handler.OutputErr("Cannot get orders", task.Email, err, op)
+		return api.Order{}, err
+	}
+
+	var ordersResponse api.OrdersResponse
+	err = json.Unmarshal(body, &ordersResponse)
+	if err != nil {
+		handler.OutputErr("", task.Email, err, op)
+		return api.Order{}, err
+	}
+	err = ordersResponse.CheckSuccess()
+	if err != nil {
+		handler.OutputErr("", task.Email, err, op)
+		return api.Order{}, err
+	}
+
+	if len(ordersResponse.Orders) > 0 {
+		return ordersResponse.Orders[0], nil
+	}
+
+	err = errors.New("not find order info")
+	handler.OutputErr("", task.Email, err, op)
+	return api.Order{}, err
+}
+
+func cancelOrder(task api.RequestData, orderId string) (bool, error) {
+	const op = "tradeTokens.cancelOrder"
+	body, err := api.CancelOrder(task, orderId)
+	if err != nil {
+		handler.OutputErr("Cannot cancel order", task.Email, err, op)
+		return true, err
+	}
+
+	var cancelOrderResponse api.CancelOrderResponse
+	err = json.Unmarshal(body, &cancelOrderResponse)
+	if err != nil {
+		handler.OutputErr("", task.Email, err, op)
+		return false, err
+	}
+
+	err = cancelOrderResponse.CheckSuccess()
+	if err != nil {
+		handler.OutputErr("", task.Email, err, op)
+		return false, err
+	}
+
+	return true, nil
+
 }

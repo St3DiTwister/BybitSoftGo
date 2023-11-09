@@ -52,15 +52,15 @@ func GetAccountType(rd RequestData) ([]byte, error) {
 }
 
 func PlaceOrder(rd RequestData, symbol, side, orderType string, qty, price float64) ([]byte, error) {
-	type params struct {
-		Category  string  `json:"category"`
-		Symbol    string  `json:"symbol"`
-		Qty       float64 `json:"qty"`
-		Side      string  `json:"side"`
-		OrderType string  `json:"orderType"`
-		Price     float64 `json:"price"`
+	type Params struct {
+		Category  string `json:"category"`
+		Symbol    string `json:"symbol"`
+		Qty       string `json:"qty"`
+		Side      string `json:"side"`
+		OrderType string `json:"orderType"`
+		Price     string `json:"price"`
 	}
-	b, _ := json.Marshal(params{"spot", symbol, qty, side, orderType, price})
+	b, _ := json.Marshal(&Params{"spot", symbol, fmt.Sprintf("%v", qty), side, orderType, fmt.Sprintf("%v", price)})
 	response, err := rd.SendRequest("POST", "/v5/order/create", string(b))
 	if err != nil {
 		return nil, err
@@ -77,11 +77,11 @@ func GetActiveOrder(rd RequestData) ([]byte, error) {
 }
 
 func CancelOrder(rd RequestData, orderId string) ([]byte, error) {
-	type params struct {
-		category string
-		orderId  string
+	type Params struct {
+		Category string `json:"category"`
+		OrderId  string `json:"orderId"`
 	}
-	b, _ := json.Marshal(params{"spot", orderId})
+	b, _ := json.Marshal(&Params{"spot", orderId})
 	response, err := rd.SendRequest("POST", "/v5/order/cancel", string(b))
 	if err != nil {
 		return nil, err

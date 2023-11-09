@@ -31,10 +31,10 @@ func Starter(taskNumber string) {
 	case "1":
 		checkBalance.StarterCheckBalance(&tasks, cfg)
 	case "2":
-		cfg.TradeTokens.Side = "SELL"
+		cfg.TradeTokens.Side = "Sell"
 		tradeTokens.StarterTradeTokens(&tasks, cfg)
 	case "3":
-		cfg.TradeTokens.Side = "BUY"
+		cfg.TradeTokens.Side = "Buy"
 		tradeTokens.StarterTradeTokens(&tasks, cfg)
 	case "7":
 		cfg.InternalTransfer.From = "FUND"
