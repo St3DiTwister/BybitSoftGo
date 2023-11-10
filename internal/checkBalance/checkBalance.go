@@ -86,7 +86,7 @@ func StarterCheckBalance(tasks *[]api.RequestData, cfg *config.Config) {
 func startCheckBalance(task api.RequestData, cfg config.Config, wg *sync.WaitGroup, m *sync.Mutex, success *int, balances *[]AccountBalance) {
 	defer wg.Done()
 	const op = "checkBalance.startCheckBalance"
-	body, err := api.GetBalanceSpot(task, "")
+	body, err := api.GetBalance(task, "SPOT", "")
 	if err != nil {
 		handler.OutputErr("Cannot get spot balance", task.Email, err, op)
 		return
@@ -104,7 +104,7 @@ func startCheckBalance(task api.RequestData, cfg config.Config, wg *sync.WaitGro
 		return
 	}
 
-	body, err = api.GetBalanceFund(task, "")
+	body, err = api.GetBalance(task, "FUND", "")
 	if err != nil {
 		handler.OutputErr("Cannot get fund balance", task.Email, err, op)
 		return
@@ -151,9 +151,8 @@ func startCheckBalance(task api.RequestData, cfg config.Config, wg *sync.WaitGro
 	m.Lock()
 	*balances = append(*balances, accountBalance)
 	*success += 1
-	m.Unlock()
-
 	slog.Info("Success! Information about ByBit account balance is received. Email: ", task.Email)
+	m.Unlock()
 
 }
 

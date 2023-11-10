@@ -114,8 +114,8 @@ type Order struct {
 	RejectReason  string  `json:"rejectReason"`
 	AvgPrice      float64 `json:"avgPrice,string"`
 	CumExecQty    float64 `json:"cumExecQty,string"`
-	CumExecValue  float64 `json:"cumExecValue,string"`
-	CumExecFee    float64 `json:"cumExecFee,string"`
+	CumExecValue  string  `json:"cumExecValue"`
+	CumExecFee    string  `json:"cumExecFee"`
 	OrderType     string  `json:"orderType"`
 	StopOrderType string  `json:"stopOrderType"`
 	PlaceType     string  `json:"placeType"`

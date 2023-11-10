@@ -28,7 +28,7 @@ type RequestData struct {
 	Email       string
 	url         string
 	recvWindow  string
-	accountType string
+	AccountType string
 }
 
 type MemberTypeResponse struct {
@@ -41,7 +41,7 @@ type MemberTypeResult struct {
 }
 
 type Members struct {
-	AccountType []string `json:"accountType"`
+	AccountType []string `json:"AccountType"`
 }
 
 func NewRequestData(acc account.Account, cfg config.Config, sql *sqlite.Storage) (RequestData, error) {
@@ -75,7 +75,7 @@ func NewRequestData(acc account.Account, cfg config.Config, sql *sqlite.Storage)
 		accountType := memberTypeResponse.Members[0].AccountType
 		for _, v := range accountType {
 			if v == "SPOT" || v == "UNIFIED" {
-				rd.accountType = v
+				rd.AccountType = v
 				_, err = sql.SaveAccount(acc.Email, v)
 				if err != nil {
 					slog.Debug("cannot save account to sql", err)
@@ -84,7 +84,7 @@ func NewRequestData(acc account.Account, cfg config.Config, sql *sqlite.Storage)
 			}
 		}
 	} else {
-		rd.accountType = acc.Type
+		rd.AccountType = acc.Type
 	}
 
 	return rd, nil

@@ -1,15 +1,60 @@
-thread: 1
+# thread - количество потоков
+# debug - отображения вывода логов для отладки в консоли, в файле логов будут всегда
+# delay - задержка между задачами, при thread >1 игнорируется
+# delayDeviation - разброс задержки в меньшую сторону
+# proxyType - указание типа прокси
+# checkProxy - отправка тестового запроса на сайт `ifconfig.me` для проверки соответствия ip и работоспособности proxy.
+thread: 5
 debug: true
 delay: 0
-delay_deviation: 0
-proxy_type: socks5
-check_proxy: false
+delayDeviation: 0
+proxyType: socks5
+checkProxy: false
+
+# --------------------- Check Balance ----------------------- #
+# limit - лимит эквивалента цены токена в долларах, если выставлено 1, значит покажутся токены, цена которых >1$
 checkBalance:
   limit: 0
+
+# --------------------- Trade Tokens ------------------------ #
+# percentListing - процент уменьшения, увеличения цены в зависимости от типа трейда (Sell - уменьшение цены токена, Buy - увеличение цены токена)
+# amount - количество имеющихся токенов учавствующих в сделке (для покупки указываем кол-во стейбла, для продажи кол-во токена). Значение 0 равняется all
+# amountDeviation - разброс количества токенов в меньшую сторону
 tradeTokens:
-  coinPair: BTC-USDT
+  coinPair: BNB-USDT
   percentListing: 0.01
   amount: 0
   amountDeviation: 0
+
+# --------------------- Orders History ---------------------- #
+# coinPair - выбирает нужную торговую пару для получения истории, если нужны все пары, оставить значение пустым
+# amountOrders - количество ордеров в истории, возможное значение от 0 до 50 (unified) или от 0 до 500 (spot). 0 равняется максимальному значению
+ordersHistory:
+  coinPair:
+  amountOrders: 0
+
+# --------------------- Withdraw Tokens --------------------- #
+# amount - количество токенов для выврода. 0 равняется all
+# accountType - тип аккаунта, с которого произвести вывод, возможные значения SPOT/FUND
+withdrawTokens:
+  coin: USDT
+  amount: 0
+  accountType: SPOT
+
+# ---------------------- Volume ----------------------------- #
+# maxSpread - спред соотношения цены покупки и продажи
+# reductionMultiplier - множетель уменьшения цены продажи
+# totalVolume - необходимый торговый объём
+# volumeIdentifier - идентификатор накрутки объёма, возможные значения COIN/STABLE. Объём будет достигаться по нужному идентификатору.
+# volumeDeviation - разброс торгового объёма в меньшую сторону
+volume:
+  coinPair: BNB-USDT
+  maxSpread: 0.01
+  reductionMultiplier: 0.98
+  totalVolume: 0.5
+  volumeIdentifier: STABLE
+  volumeDeviation: 0.10
+
+# ---------------------- Internal Transfer ------------------ #
 internalTransfer:
   coin: USDT

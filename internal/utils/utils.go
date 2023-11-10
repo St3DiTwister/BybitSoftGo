@@ -14,8 +14,8 @@ import (
 )
 
 func GetTimeSleep(cfg config.Config) time.Duration {
-	timeSleep := float64(cfg.Delay)
-	r := rand.Float64() * float64(cfg.DelayDeviation)
+	timeSleep := cfg.Delay
+	r := rand.Float64() * cfg.DelayDeviation
 	timeSleep = timeSleep - r
 	return time.Duration(timeSleep) * time.Second
 }

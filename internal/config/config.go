@@ -10,12 +10,15 @@ import (
 type Config struct {
 	Thread           int              `yaml:"thread"`
 	Debug            bool             `yaml:"debug"`
-	Delay            int              `yaml:"delay"`
-	DelayDeviation   int              `yaml:"delay_deviation"`
-	ProxyType        string           `yaml:"proxy_type"`
-	CheckProxy       bool             `yaml:"check_proxy"`
+	Delay            float64          `yaml:"delay"`
+	DelayDeviation   float64          `yaml:"delayDeviation"`
+	ProxyType        string           `yaml:"proxyType"`
+	CheckProxy       bool             `yaml:"checkProxy"`
 	CheckBalance     CheckBalance     `yaml:"checkBalance"`
 	TradeTokens      TradeTokens      `yaml:"tradeTokens"`
+	OrdersHistory    OrdersHistory    `yaml:"ordersHistory"`
+	WithdrawTokens   WithdrawTokens   `yaml:"withdrawTokens"`
+	Volume           Volume           `yaml:"volume"`
 	InternalTransfer InternalTransfer `yaml:"internalTransfer"`
 }
 
@@ -31,6 +34,26 @@ type TradeTokens struct {
 	TradeCoin       string
 	Stable          string
 	Side            string
+}
+
+type OrdersHistory struct {
+	CoinPair     string `yaml:"coinPair"`
+	AmountOrders int    `yaml:"amountOrders"`
+}
+
+type WithdrawTokens struct {
+	Coin        string  `yaml:"coin"`
+	Amount      float64 `yaml:"amount"`
+	AccountType string  `yaml:"accountType"`
+}
+
+type Volume struct {
+	CoinPair            string  `yaml:"coinPair"`
+	MaxSpread           float64 `yaml:"maxSpread"`
+	ReductionMultiplier float64 `yaml:"reductionMultiplier"`
+	TotalVolume         float64 `yaml:"totalVolume"`
+	VolumeIdentifier    string  `yaml:"volumeIdentifier"`
+	VolumeDeviation     float64 `yaml:"volumeDeviation"`
 }
 
 type InternalTransfer struct {

@@ -158,7 +158,7 @@ func startTradeTokens(task api.RequestData, cfg config.Config, wg *sync.WaitGrou
 func getBalance(task api.RequestData, Give string) (float64, error) {
 	const op = "tradeTokens.getBalance"
 
-	body, err := api.GetBalanceSpot(task, Give)
+	body, err := api.GetBalance(task, "SPOT", Give)
 	if err != nil {
 		handler.OutputErr("Cannot get spot balance", task.Email, err, op)
 		return 0, err

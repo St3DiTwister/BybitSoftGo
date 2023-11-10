@@ -58,13 +58,13 @@ func startInternalTransfer(task api.RequestData, cfg config.Config, wg *sync.Wai
 	var body []byte
 	var err error
 	if cfg.InternalTransfer.From == "SPOT" {
-		body, err = api.GetBalanceSpot(task, cfg.InternalTransfer.Coin)
+		body, err = api.GetBalance(task, "SPOT", cfg.InternalTransfer.Coin)
 		if err != nil {
 			handler.OutputErr("Cannot get spot balance", task.Email, err, op)
 			return
 		}
 	} else {
-		body, err = api.GetBalanceFund(task, cfg.InternalTransfer.Coin)
+		body, err = api.GetBalance(task, "FUND", cfg.InternalTransfer.Coin)
 		if err != nil {
 			handler.OutputErr("Cannot get fund balance", task.Email, err, op)
 			return

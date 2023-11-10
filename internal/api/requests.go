@@ -6,20 +6,11 @@ import (
 	uuid "github.com/satori/go.uuid"
 )
 
-func GetBalanceSpot(rd RequestData, coin string) ([]byte, error) {
-	params := "accountType=" + rd.accountType
-	if coin != "" {
-		params += "&coin=" + coin
+func GetBalance(rd RequestData, accountType, coin string) ([]byte, error) {
+	if accountType == "SPOT" {
+		accountType = rd.AccountType
 	}
-	response, err := rd.SendRequest("GET", "/v5/asset/transfer/query-account-coins-balance", params)
-	if err != nil {
-		return nil, err
-	}
-	return response, nil
-}
-
-func GetBalanceFund(rd RequestData, coin string) ([]byte, error) {
-	params := "accountType=FUND"
+	params := "AccountType=" + accountType
 	if coin != "" {
 		params += "&coin=" + coin
 	}
@@ -124,10 +115,10 @@ func InternalTransfer(rd RequestData, coin, from, to string, amount float64) ([]
 		ToAccountType   string `json:"toAccountType"`
 	}
 	if from == "SPOT" {
-		from = rd.accountType
+		from = rd.AccountType
 	}
 	if to == "SPOT" {
-		to = rd.accountType
+		to = rd.AccountType
 	}
 	id := uuid.NewV4()
 	b, _ := json.Marshal(&Params{id.String(), coin, fmt.Sprintf("%v", amount), from, to})
