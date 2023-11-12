@@ -12,6 +12,7 @@ import (
 	"BybitSoft/internal/storage"
 	"BybitSoft/internal/storage/sqlite"
 	"BybitSoft/internal/tradeTokens"
+	"BybitSoft/internal/withdrawTokens"
 	"errors"
 	"fmt"
 	"github.com/gookit/slog"
@@ -39,6 +40,8 @@ func Starter(taskNumber string) {
 		tradeTokens.StarterTradeTokens(&tasks, cfg)
 	case "4":
 		ordersHistory.StarterOrdersHistory(&tasks, cfg)
+	case "5":
+		withdrawTokens.StarterWithdrawTokens(&tasks, cfg)
 	case "7":
 		cfg.InternalTransfer.From = "FUND"
 		cfg.InternalTransfer.To = "SPOT"

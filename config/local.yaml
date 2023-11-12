@@ -1,10 +1,11 @@
+# В случае ошибки проверям DEBUG, берём код ошибки и идём https://bybit-exchange.github.io/docs/v5/error
 # thread - количество потоков
 # debug - отображения вывода логов для отладки в консоли, в файле логов будут всегда
 # delay - задержка между задачами, при thread >1 игнорируется
 # delayDeviation - разброс задержки в меньшую сторону
 # proxyType - указание типа прокси
 # checkProxy - отправка тестового запроса на сайт `ifconfig.me` для проверки соответствия ip и работоспособности proxy.
-thread: 5
+thread: 3
 debug: true
 delay: 0
 delayDeviation: 0
@@ -35,11 +36,11 @@ ordersHistory:
 
 # --------------------- Withdraw Tokens --------------------- #
 # amount - количество токенов для выврода. 0 равняется all
-# accountType - тип аккаунта, с которого произвести вывод, возможные значения SPOT/FUND
+# accountType - тип аккаунта, с которого произвести вывод, возможные значения SPOT/FUND. Если аккаунт UNIFIED, параметр игнорируется и равняется FUND
 withdrawTokens:
   coin: USDT
   amount: 0
-  accountType: SPOT
+  accountType: FUND
 
 # ---------------------- Volume ----------------------------- #
 # maxSpread - спред соотношения цены покупки и продажи

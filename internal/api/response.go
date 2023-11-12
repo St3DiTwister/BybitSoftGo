@@ -152,3 +152,43 @@ type InternalTransferResponse struct {
 type InternalTransferResult struct {
 	TransferId string `json:"transferId"`
 }
+
+// CoinInfoResponse CoinInfo REQUEST
+type CoinInfoResponse struct {
+	commonResponse.CommonResponse `json:",inline"`
+	CoinsInfoResult               `json:"result"`
+}
+
+type CoinsInfoResult struct {
+	CoinsInfo []CoinInfoResult `json:"rows"`
+}
+
+type CoinInfoResult struct {
+	Name         string           `json:"name"`
+	Coin         string           `json:"coin"`
+	RemainAmount string           `json:"remainAmount"`
+	Chains       []CoinInfoChains `json:"chains"`
+}
+
+type CoinInfoChains struct {
+	ChainType             string `json:"chainType"`
+	Confirmation          string `json:"confirmation"`
+	WithdrawFee           string `json:"withdrawFee"`
+	DepositMin            string `json:"depositMin"`
+	WithdrawMin           string `json:"withdrawMin"`
+	Chain                 string `json:"chain"`
+	ChainDeposit          string `json:"chainDeposit"`
+	ChainWithdraw         string `json:"chainWithdraw"`
+	MinAccuracy           string `json:"minAccuracy"`
+	WithdrawPercentageFee string `json:"withdrawPercentageFee"`
+}
+
+// WithdrawTokenResponse WithdrawTokens REQUEST
+type WithdrawTokenResponse struct {
+	commonResponse.CommonResponse `json:",inline"`
+	WithdrawTokenResult           `json:"result"`
+}
+
+type WithdrawTokenResult struct {
+	Id string `json:"id"`
+}

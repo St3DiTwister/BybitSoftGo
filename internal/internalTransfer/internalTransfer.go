@@ -16,7 +16,6 @@ import (
 const moduleName = "InternalTransfer"
 
 func StarterInternalTransfer(tasks *[]api.RequestData, cfg *config.Config) {
-	const op = "internalTransfer.StarterInternalTransfer"
 	var wg sync.WaitGroup
 	var m sync.Mutex
 

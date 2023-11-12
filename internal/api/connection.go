@@ -12,7 +12,6 @@ import (
 	"encoding/json"
 	"github.com/gookit/slog"
 	"io"
-	"io/ioutil"
 	"log"
 	"net/http"
 	"net/url"
@@ -21,14 +20,15 @@ import (
 )
 
 type RequestData struct {
-	Name        string
-	client      *http.Client
-	api         string
-	apiSecret   string
-	Email       string
-	url         string
-	recvWindow  string
-	AccountType string
+	Name            string
+	client          *http.Client
+	api             string
+	apiSecret       string
+	Email           string
+	url             string
+	recvWindow      string
+	AccountType     string
+	AddressWithdraw string
 }
 
 type MemberTypeResponse struct {
@@ -46,13 +46,14 @@ type Members struct {
 
 func NewRequestData(acc account.Account, cfg config.Config, sql *sqlite.Storage) (RequestData, error) {
 	rd := RequestData{
-		Name:       acc.Name,
-		client:     httpClient(cfg.ProxyType + "://" + acc.Proxy),
-		api:        acc.Api,
-		apiSecret:  acc.ApiSecret,
-		Email:      acc.Email,
-		url:        "https://api.bybit.com",
-		recvWindow: "5000",
+		Name:            acc.Name,
+		client:          httpClient(cfg.ProxyType + "://" + acc.Proxy),
+		api:             acc.Api,
+		apiSecret:       acc.ApiSecret,
+		Email:           acc.Email,
+		url:             "https://api.bybit.com",
+		recvWindow:      "5000",
+		AddressWithdraw: acc.ToAddress,
 	}
 
 	if cfg.CheckProxy {
@@ -69,6 +70,10 @@ func NewRequestData(acc account.Account, cfg config.Config, sql *sqlite.Storage)
 		}
 		var memberTypeResponse MemberTypeResponse
 		err = json.Unmarshal(body, &memberTypeResponse)
+		if err != nil {
+			return RequestData{}, err
+		}
+		err = memberTypeResponse.CheckSuccess()
 		if err != nil {
 			return RequestData{}, err
 		}
@@ -151,7 +156,7 @@ func (rd RequestData) SendRequest(method, endPoint, params string) ([]byte, erro
 	}(response.Body)
 	elapsed := time.Since(now).Seconds()
 	slog.Debugf("%s took %v seconds", endPoint, elapsed)
-	body, _ := ioutil.ReadAll(response.Body)
+	body, _ := io.ReadAll(response.Body)
 	return body, nil
 }
 
@@ -175,6 +180,6 @@ func (rd RequestData) CheckProxy() ([]byte, error) {
 		}
 	}(response.Body)
 
-	body, _ := ioutil.ReadAll(response.Body)
+	body, _ := io.ReadAll(response.Body)
 	return body, nil
 }

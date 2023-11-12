@@ -4,13 +4,14 @@ import (
 	"encoding/json"
 	"fmt"
 	uuid "github.com/satori/go.uuid"
+	"time"
 )
 
 func GetBalance(rd RequestData, accountType, coin string) ([]byte, error) {
 	if accountType == "SPOT" {
 		accountType = rd.AccountType
 	}
-	params := "AccountType=" + accountType
+	params := "accountType=" + accountType
 	if coin != "" {
 		params += "&coin=" + coin
 	}
@@ -123,6 +124,40 @@ func InternalTransfer(rd RequestData, coin, from, to string, amount float64) ([]
 	id := uuid.NewV4()
 	b, _ := json.Marshal(&Params{id.String(), coin, fmt.Sprintf("%v", amount), from, to})
 	response, err := rd.SendRequest("POST", "/v5/asset/transfer/inter-transfer", string(b))
+	if err != nil {
+		return nil, err
+	}
+	return response, err
+}
+
+func CoinInfo(rd RequestData, coin string) ([]byte, error) {
+	response, err := rd.SendRequest("GET", "/v5/asset/coin/query-info", "coin="+coin)
+	if err != nil {
+		return nil, err
+	}
+	return response, nil
+}
+
+func WithdrawToken(rd RequestData, coin, chain, address, amount, accountType string) ([]byte, error) {
+	type Params struct {
+		Coin        string `json:"coin"`
+		Chain       string `json:"chain"`
+		Address     string `json:"address"`
+		Amount      string `json:"amount"`
+		Timestamp   int64  `json:"timestamp"`
+		AccountType string `json:"accountType"`
+	}
+
+	now := time.Now()
+	unixNano := now.UnixNano()
+	timeStamp := unixNano / 1000000
+
+	if rd.AccountType == "UNIFIED" {
+		accountType = "FUND"
+	}
+
+	b, _ := json.Marshal(&Params{coin, chain, address, amount, timeStamp, accountType})
+	response, err := rd.SendRequest("POST", "/v5/asset/withdraw/create", string(b))
 	if err != nil {
 		return nil, err
 	}

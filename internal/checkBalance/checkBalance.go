@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 )
@@ -259,7 +260,8 @@ func writeExcel(balances []AccountBalance) (string, error) {
 			coinFind = false
 			for _, coin := range balance.Balances {
 				if v == coin.Coin {
-					line = append(line, strconv.FormatFloat(coin.Balance, 'f', -1, 64))
+					b := strconv.FormatFloat(coin.Balance, 'f', -1, 64)
+					line = append(line, strings.ReplaceAll(b, ".", ","))
 					coinFind = true
 				}
 			}
