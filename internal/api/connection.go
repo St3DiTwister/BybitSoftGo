@@ -29,6 +29,7 @@ type RequestData struct {
 	recvWindow      string
 	AccountType     string
 	AddressWithdraw string
+	Proxy           string
 }
 
 type MemberTypeResponse struct {
@@ -48,6 +49,7 @@ func NewRequestData(acc account.Account, cfg config.Config, sql *sqlite.Storage)
 	rd := RequestData{
 		Name:            acc.Name,
 		client:          httpClient(cfg.ProxyType + "://" + acc.Proxy),
+		Proxy:           cfg.ProxyType + "://" + acc.Proxy,
 		api:             acc.Api,
 		apiSecret:       acc.ApiSecret,
 		Email:           acc.Email,

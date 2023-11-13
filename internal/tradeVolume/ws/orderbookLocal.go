@@ -1,9 +1,8 @@
 package ws
 
 import (
-	"sort"
+	"strconv"
 	"sync"
-	"time"
 )
 
 type OrderBookLocal struct {
@@ -13,27 +12,30 @@ type OrderBookLocal struct {
 
 func (o *OrderBookLocal) GetOrderBook() (ob OrderBook) {
 	for _, v := range o.ob {
+		bid := make([]float64, 0)
+		ask := make([]float64, 0)
+		priceBid, _ := strconv.ParseFloat(v.Bid[0][0], 64)
+		amountBid, _ := strconv.ParseFloat(v.Bid[0][1], 64)
+		bid = append(bid, priceBid)
+		bid = append(bid, amountBid)
+
+		priceAsk, _ := strconv.ParseFloat(v.Ask[0][0], 64)
+		amountAsk, _ := strconv.ParseFloat(v.Ask[0][1], 64)
+		ask = append(ask, priceAsk)
+		ask = append(ask, amountAsk)
+
 		ob.Bids = append(ob.Bids, Item{
-			Price:  v.Bid[0][0],
-			Amount: v.Bid[0][1],
+			Price:  bid[0],
+			Amount: bid[1],
 		})
 		ob.Asks = append(ob.Asks, Item{
-			Price:  v.Ask[0][0],
-			Amount: v.Ask[0][1],
+			Price:  ask[0],
+			Amount: ask[1],
 		})
 	}
 
-	sort.Slice(ob.Bids, func(i, j int) bool {
-		return ob.Bids[i].Price > ob.Bids[j].Price
-	})
+	return ob
 
-	sort.Slice(ob.Asks, func(i, j int) bool {
-		return ob.Asks[i].Price < ob.Asks[j].Price
-	})
-
-	ob.Timestamp = time.Now()
-
-	return
 }
 
 func NewOrderBookLocal() *OrderBookLocal {
@@ -60,25 +62,17 @@ func (o *OrderBookLocal) Update(delta *OrderBookL2Delta) {
 	o.m.Lock()
 	defer o.m.Unlock()
 
-	for _, elem := range delta.Delete {
-		delete(o.ob, elem.Key())
-	}
+	for _, v := range o.ob {
+		if v.Symbol == delta.Symbol {
+			if len(delta.Bid) != 0 {
+				v.Bid = delta.Bid
+			}
 
-	for _, elem := range delta.Update {
-		if v, ok := o.ob[elem.Key()]; ok {
-			// price is same while id is same
-			//v.Price = elem.Price
-			//v.Size = elem.Size
-			v.Ask[0] = elem.Ask[0]
-			v.Ask[1] = elem.Ask[1]
-
-			v.Bid[0] = elem.Bid[0]
-			v.Bid[1] = elem.Bid[1]
-			//v.Side = elem.Side
+			if len(delta.Ask) != 0 {
+				v.Ask = delta.Ask
+			}
 		}
 	}
 
-	for _, elem := range delta.Insert {
-		o.ob[elem.Key()] = elem
-	}
+	return
 }

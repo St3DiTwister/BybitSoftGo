@@ -12,6 +12,7 @@ import (
 	"BybitSoft/internal/storage"
 	"BybitSoft/internal/storage/sqlite"
 	"BybitSoft/internal/tradeTokens"
+	"BybitSoft/internal/tradeVolume"
 	"BybitSoft/internal/withdrawTokens"
 	"errors"
 	"fmt"
@@ -42,6 +43,8 @@ func Starter(taskNumber string) {
 		ordersHistory.StarterOrdersHistory(&tasks, cfg)
 	case "5":
 		withdrawTokens.StarterWithdrawTokens(&tasks, cfg)
+	case "6":
+		tradeVolume.StarterTradeVolume(&tasks, cfg)
 	case "7":
 		cfg.InternalTransfer.From = "FUND"
 		cfg.InternalTransfer.To = "SPOT"

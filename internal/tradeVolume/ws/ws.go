@@ -212,13 +212,14 @@ func (b *ByBitWS) processMessage(messageType int, data []byte) {
 
 			switch type_ {
 			case "snapshot":
-				var data []*OrderBookL2
+				var data *OrderBookL2
 				err := json.Unmarshal([]byte(raw), &data)
+				fmt.Println(data)
 				if err != nil {
 					log.Printf("BybitWs %v", err)
 					return
 				}
-				b.processOrderBookSnapshot(symbol, data...)
+				b.processOrderBookSnapshot(symbol, data)
 			case "delta":
 				var delta OrderBookL2Delta
 				err := json.Unmarshal([]byte(raw), &delta)
