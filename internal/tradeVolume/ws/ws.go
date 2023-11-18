@@ -17,28 +17,33 @@ import (
 )
 
 const (
-	MaxTryTimes = 10
-)
-
-const (
 	HostReal = "wss://stream.bybit.com/v5/public/spot"
 )
 
 const (
-	WSOrderBookL1 = "orderbook.1"
-
-	WSDisconnected = "disconnected"
+	OrderBookL1 = "orderbook.1"
 )
 
 var (
-	topicOrderBookl1prefix = WSOrderBookL1 + "."
+	topicOrderBookl1prefix = OrderBookL1 + "."
 )
 
 type Configuration struct {
-	Addr          string `json:"addr"`
-	Proxy         string `json:"proxy"` // http://127.0.0.1:1081
-	AutoReconnect bool   `json:"auto_reconnect"`
-	DebugMode     bool   `json:"debug_mode"`
+	Addr           string `json:"addr"`
+	Proxy          string `json:"proxy"` // http://127.0.0.1:1081
+	AutoReconnect  bool   `json:"auto_reconnect"`
+	DebugMode      bool   `json:"debug_mode"`
+	LocalOrderBook *chan OrderBook
+}
+
+type TaskExecutionStatus struct {
+	Volume             float64
+	VolumeCoin         string
+	StableBalanceStart float64
+	CoinBalanceStart   float64
+	StableBalanceEnd   float64
+	CoinBalanceEnd     float64
+	Done               context.CancelFunc
 }
 
 type ByBitWS struct {
@@ -159,7 +164,7 @@ func (b *ByBitWS) Start() error {
 		for {
 			messageType, data, err := b.conn.ReadMessage()
 			if err != nil {
-				log.Printf("BybitWs Read error, closing connection: %v", err)
+				//log.Printf("BybitWs Read error, closing connection: %v", err)
 				b.conn.Close()
 				b.Ended = true
 				return
@@ -214,7 +219,6 @@ func (b *ByBitWS) processMessage(messageType int, data []byte) {
 			case "snapshot":
 				var data *OrderBookL2
 				err := json.Unmarshal([]byte(raw), &data)
-				fmt.Println(data)
 				if err != nil {
 					log.Printf("BybitWs %v", err)
 					return
@@ -249,4 +253,8 @@ func (b *ByBitWS) handlePong() (err error) {
 
 func (b *ByBitWS) CloseAndReconnect() {
 	b.conn.CloseAndReconnect()
+}
+
+func (b *ByBitWS) Close() {
+	b.conn.Close()
 }

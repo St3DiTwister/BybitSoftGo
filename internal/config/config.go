@@ -49,11 +49,13 @@ type WithdrawTokens struct {
 
 type Volume struct {
 	CoinPair            string  `yaml:"coinPair"`
-	MaxSpread           float64 `yaml:"maxSpread"`
+	MinSpread           float64 `yaml:"minSpread"`
 	ReductionMultiplier float64 `yaml:"reductionMultiplier"`
 	TotalVolume         float64 `yaml:"totalVolume"`
 	VolumeIdentifier    string  `yaml:"volumeIdentifier"`
 	VolumeDeviation     float64 `yaml:"volumeDeviation"`
+	MinBuyVolume        float64 `yaml:"minBuyVolume"`
+	FirstTrade          float64 `yaml:"firstTrade"`
 }
 
 type InternalTransfer struct {

@@ -9,9 +9,11 @@ func (b *ByBitWS) processOrderBookSnapshot(symbol string, ob ...*OrderBookL2) { 
 		value = NewOrderBookLocal()
 		b.orderBookLocals[symbol] = value
 	}
-	value.LoadSnapshot(ob)
+	err := value.LoadSnapshot(ob)
+	if err != nil {
+	}
 
-	b.Emit(WSOrderBookL1, symbol, value.GetOrderBook())
+	b.Emit(OrderBookL1, symbol, value.GetOrderBook(), b.cfg.LocalOrderBook)
 }
 
 func (b *ByBitWS) processOrderBookDelta(symbol string, delta *OrderBookL2Delta) {
@@ -21,5 +23,5 @@ func (b *ByBitWS) processOrderBookDelta(symbol string, delta *OrderBookL2Delta) 
 	}
 	value.Update(delta)
 
-	b.Emit(WSOrderBookL1, symbol, value.GetOrderBook())
+	b.Emit(OrderBookL1, symbol, value.GetOrderBook(), b.cfg.LocalOrderBook)
 }

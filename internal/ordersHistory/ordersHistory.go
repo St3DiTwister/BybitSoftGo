@@ -145,7 +145,7 @@ func writeExcel(ordersHistory []AccountOrdersHistory) (string, error) {
 		for _, order := range accountOrders.Orders {
 			var execValue string
 			if order.CumExecValue == "" {
-				execValue = fmt.Sprint(order.CumExecQty * order.AvgPrice)
+				execValue = fmt.Sprint(utils.CastToFloat64(order.CumExecQty) * utils.CastToFloat64(order.AvgPrice))
 			} else {
 				execValue = order.CumExecValue
 			}

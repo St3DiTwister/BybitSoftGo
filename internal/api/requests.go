@@ -43,16 +43,21 @@ func GetAccountType(rd RequestData) ([]byte, error) {
 	return response, nil
 }
 
-func PlaceOrder(rd RequestData, symbol, side, orderType string, qty, price float64) ([]byte, error) {
-	type Params struct {
-		Category  string `json:"category"`
-		Symbol    string `json:"symbol"`
-		Qty       string `json:"qty"`
-		Side      string `json:"side"`
-		OrderType string `json:"orderType"`
-		Price     string `json:"price"`
+func PlaceOrder(rd RequestData, symbol, side, orderType string, qty, price float64, timeInForce string) ([]byte, error) {
+	if timeInForce == "" {
+		timeInForce = "GTC"
 	}
-	b, _ := json.Marshal(&Params{"spot", symbol, fmt.Sprintf("%v", qty), side, orderType, fmt.Sprintf("%v", price)})
+	type Params struct {
+		Category    string `json:"category"`
+		Symbol      string `json:"symbol"`
+		Qty         string `json:"qty"`
+		Side        string `json:"side"`
+		OrderType   string `json:"orderType"`
+		Price       string `json:"price"`
+		TimeInForce string `json:"timeInForce"`
+	}
+	b, _ := json.Marshal(&Params{"spot", symbol, fmt.Sprintf("%v", qty), side,
+		orderType, fmt.Sprintf("%v", price), timeInForce})
 	response, err := rd.SendRequest("POST", "/v5/order/create", string(b))
 	if err != nil {
 		return nil, err

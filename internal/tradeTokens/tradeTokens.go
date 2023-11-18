@@ -210,7 +210,7 @@ func getSellPrice(task api.RequestData, cfg config.Config) (float64, error) {
 func placeOrder(task api.RequestData, cfg config.Config, qty, price float64) (string, error) {
 	const op = "tradeTokens.placeOrder"
 	symbol := strings.ReplaceAll(cfg.TradeTokens.CoinPair, "-", "")
-	body, err := api.PlaceOrder(task, symbol, cfg.TradeTokens.Side, "Limit", qty, price)
+	body, err := api.PlaceOrder(task, symbol, cfg.TradeTokens.Side, "Limit", qty, price, "")
 	if err != nil {
 		handler.OutputErr("Cannot place order", task.Email, err, op)
 		return "", err
@@ -242,7 +242,7 @@ func getSymbols(task api.RequestData, symbolName string) (api.Symbol, error) {
 	var symbolsResponse api.SymbolsResponse
 	err = json.Unmarshal(body, &symbolsResponse)
 	if err != nil {
-		handler.OutputErr("", task.Email, err, op)
+		handler.OutputErr("Cannot unmarshal symbolsResponse body", task.Email, err, op)
 		return api.Symbol{}, err
 	}
 	err = symbolsResponse.CheckSuccess()

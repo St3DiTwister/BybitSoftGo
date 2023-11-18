@@ -104,23 +104,23 @@ type OrdersResult struct {
 }
 
 type Order struct {
-	OrderId       string  `json:"orderId"`
-	Symbol        string  `json:"symbol"`
-	Price         float64 `json:"price,string"`
-	Qty           float64 `json:"qty,string"`
-	Side          string  `json:"side"`
-	OrderStatus   string  `json:"orderStatus"`
-	CancelType    string  `json:"cancelType"`
-	RejectReason  string  `json:"rejectReason"`
-	AvgPrice      float64 `json:"avgPrice,string"`
-	CumExecQty    float64 `json:"cumExecQty,string"`
-	CumExecValue  string  `json:"cumExecValue"`
-	CumExecFee    string  `json:"cumExecFee"`
-	OrderType     string  `json:"orderType"`
-	StopOrderType string  `json:"stopOrderType"`
-	PlaceType     string  `json:"placeType"`
-	CreatedTime   string  `json:"createdTime"`
-	UpdatedTime   string  `json:"updatedTime"`
+	OrderId       string `json:"orderId"`
+	Symbol        string `json:"symbol"`
+	Price         string `json:"price"`
+	Qty           string `json:"qty"`
+	Side          string `json:"side"`
+	OrderStatus   string `json:"orderStatus"`
+	CancelType    string `json:"cancelType"`
+	RejectReason  string `json:"rejectReason"`
+	AvgPrice      string `json:"avgPrice"`
+	CumExecQty    string `json:"cumExecQty"`
+	CumExecValue  string `json:"cumExecValue"`
+	CumExecFee    string `json:"cumExecFee"`
+	OrderType     string `json:"orderType"`
+	StopOrderType string `json:"stopOrderType"`
+	PlaceType     string `json:"placeType"`
+	CreatedTime   string `json:"createdTime"`
+	UpdatedTime   string `json:"updatedTime"`
 }
 
 // SymbolsResponse GetSymbols REQUEST

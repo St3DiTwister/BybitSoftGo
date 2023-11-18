@@ -5,7 +5,7 @@
 # delayDeviation - разброс задержки в меньшую сторону
 # proxyType - указание типа прокси
 # checkProxy - отправка тестового запроса на сайт `ifconfig.me` для проверки соответствия ip и работоспособности proxy.
-thread: 3
+thread: 1
 debug: true
 delay: 0
 delayDeviation: 0
@@ -48,13 +48,17 @@ withdrawTokens:
 # totalVolume - необходимый торговый объём
 # volumeIdentifier - идентификатор накрутки объёма, возможные значения COIN/STABLE. Объём будет достигаться по нужному идентификатору.
 # volumeDeviation - разброс торгового объёма в меньшую сторону
+# minBuyVolume - задаёт минимальную покупку токена идентификатора (volumeIdentifier) (если указать STABLE, то будет покупать минимум именно в нём)
+# firstTrade - задаёт ограничение первого трейда в STABLE COIN (USDT/USDC)!!!!!!!!
 volume:
   coinPair: BNB-USDT
-  maxSpread: 0.01
+  minSpread: 0.01
   reductionMultiplier: 0.98
-  totalVolume: 0.5
+  totalVolume: 50
   volumeIdentifier: STABLE
-  volumeDeviation: 0.10
+  volumeDeviation: 10.00
+  minBuyVolume: 0
+  firstTrade: 0
 
 # ---------------------- Internal Transfer ------------------ #
 internalTransfer:

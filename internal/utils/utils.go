@@ -44,7 +44,13 @@ func TruncFloat(f float64, precision int) (float64, error) {
 
 func GetPrecision(number float64) int {
 	numberStr := strconv.FormatFloat(number, 'f', -1, 64)
-	precision := len(strings.Split(numberStr, ".")[1])
+	var precision int
+	if len(strings.Split(numberStr, ".")) == 1 {
+		precision = 0
+	} else {
+		precision = len(strings.Split(numberStr, ".")[1])
+	}
+
 	return precision
 }
 
@@ -56,4 +62,12 @@ func RandFloat(min, max float64) float64 {
 		return 0
 	}
 	return random
+}
+
+func CastToFloat64(num string) float64 {
+	res, err := strconv.ParseFloat(num, 64)
+	if err != nil {
+		return 0
+	}
+	return res
 }
