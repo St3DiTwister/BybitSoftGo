@@ -71,3 +71,7 @@ func CastToFloat64(num string) float64 {
 	}
 	return res
 }
+
+func CastToString(num float64) string {
+	return strconv.FormatFloat(num, 'f', -1, 64)
+}

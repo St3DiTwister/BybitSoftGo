@@ -48,7 +48,7 @@ withdrawTokens:
 # totalVolume - необходимый торговый объём
 # volumeIdentifier - идентификатор накрутки объёма, возможные значения COIN/STABLE. Объём будет достигаться по нужному идентификатору.
 # volumeDeviation - разброс торгового объёма в меньшую сторону
-# minBuyVolume - задаёт минимальную покупку токена идентификатора (volumeIdentifier) (если указать STABLE, то будет покупать минимум именно в нём)
+# minBuyVolume - задаёт минимальную покупку монеты в STABLE COIN (USDT/USDC)!!!!!
 # firstTrade - задаёт ограничение первого трейда в STABLE COIN (USDT/USDC)!!!!!!!!
 volume:
   coinPair: BNB-USDT

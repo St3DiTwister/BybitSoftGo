@@ -101,9 +101,10 @@ func startTradeTokens(task api.RequestData, cfg config.Config, success *int, bal
 	}
 
 	slog.Printf("%s account is up and running. Email: %s\n\t\t\t   Balances: %v %s | %v %s\n\t\t\t   Volume target: %v %s",
-		task.Name, task.Email, coinBalance, coin, stableBalance, stable, volumeTarget, volumeIdentifier)
+		task.Name, task.Email, utils.CastToString(coinBalance), coin, stableBalance, stable, volumeTarget, volumeIdentifier)
 
 	var volumeCoin, volumeStable float64
+	var firstTradeComplete bool
 	for {
 		msg := <-orderBook
 		if coinBalance > symbolInfo.MinTradeQty {
@@ -125,6 +126,19 @@ func startTradeTokens(task api.RequestData, cfg config.Config, success *int, bal
 		if size == 0 {
 			break
 		}
+
+		if size*msg.Asks[0].Price < cfg.Volume.MinBuyVolume {
+			if volumeIdentifier == "STABLE" && volumeTarget-volume > (cfg.Volume.MinBuyVolume*2) {
+				continue
+			}
+			if volumeIdentifier == "COIN" && (volumeTarget-volume*msg.Asks[0].Price) > (cfg.Volume.MinBuyVolume*2) {
+				continue
+			}
+		}
+
+		if !firstTradeComplete && size*msg.Asks[0].Price < cfg.Volume.FirstTrade && stableBalance > cfg.Volume.FirstTrade {
+			continue
+		}
 		size, _ = utils.TruncFloat(size, qtyPrecision)
 
 		orderIdBuy, err := placeOrder(task, size, msg.Asks[0].Price, symbol, "Buy", "FOK")
@@ -139,6 +153,10 @@ func startTradeTokens(task api.RequestData, cfg config.Config, success *int, bal
 		fmt.Println(orderBuy)
 		if orderBuy.OrderStatus == "Cancelled" {
 			continue
+		}
+
+		if !firstTradeComplete {
+			firstTradeComplete = true
 		}
 
 		sellPrice := msg.Bids[0].Price * cfg.Volume.ReductionMultiplier
@@ -191,7 +209,7 @@ func startTradeTokens(task api.RequestData, cfg config.Config, success *int, bal
 
 	var message string
 	message = fmt.Sprintf("Total volume: %v %s | %v %s \n\t\t\t   Balances: %v %s | %v %s\n\t\t\t   Balance changes: %v %s",
-		volumeCoin, coin, volumeStable, stable, coinBalance, coin, stableBalance, stable, stableBalance-startStableBalance, stable)
+		volumeCoin, coin, volumeStable, stable, utils.CastToString(coinBalance), coin, stableBalance, stable, stableBalance-startStableBalance, stable)
 	slog.Info("Success!", message, "Email:", task.Email)
 }
 
