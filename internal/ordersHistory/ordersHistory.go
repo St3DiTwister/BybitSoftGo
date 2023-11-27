@@ -149,8 +149,8 @@ func writeExcel(ordersHistory []AccountOrdersHistory) (string, error) {
 			} else {
 				execValue = order.CumExecValue
 			}
-			line := []string{accountOrders.Name, accountOrders.Email, order.Symbol, fmt.Sprint(order.Qty),
-				fmt.Sprint(order.CumExecQty), fmt.Sprint(order.AvgPrice), execValue, order.Side}
+			line := []string{accountOrders.Name, accountOrders.Email, order.Symbol, strings.ReplaceAll(fmt.Sprint(order.Qty), ".", ","),
+				strings.ReplaceAll(fmt.Sprint(order.CumExecQty), ".", ","), strings.ReplaceAll(fmt.Sprint(order.AvgPrice), ".", ","), strings.ReplaceAll(execValue, ".", ","), order.Side}
 			cell := "A" + strconv.Itoa(lineNumber)
 			err = f.SetSheetRow("Main", cell, &line)
 			if err != nil {

@@ -81,7 +81,7 @@ func startTradeTokens(task api.RequestData, cfg config.Config, success *int, bal
 		LocalOrderBook: &orderBook,
 	}
 	b := ws.New(wsCfg)
-	b.Subscribe(ws.OrderBookL1 + ".BNBUSDT")
+	b.Subscribe(ws.OrderBookL1 + "." + coin + stable)
 	b.On(ws.OrderBookL1, handleOrderBook)
 	b.Start()
 
@@ -122,25 +122,36 @@ func startTradeTokens(task api.RequestData, cfg config.Config, success *int, bal
 			continue
 		}
 
-		size := getSize(msg, volume, volumeTarget, stableBalance)
+		size := getSize(msg, volume, volumeTarget, stableBalance, cfg.Volume.VolumeIdentifier)
 		if size == 0 {
 			break
 		}
 
+		if size < symbolInfo.MinTradeQty {
+			size = symbolInfo.MinTradeQty * 2
+		}
+
 		if size*msg.Asks[0].Price < cfg.Volume.MinBuyVolume {
-			if volumeIdentifier == "STABLE" && volumeTarget-volume > (cfg.Volume.MinBuyVolume*2) {
+			if cfg.Volume.VolumeIdentifier == "STABLE" && volumeTarget-volume > (cfg.Volume.MinBuyVolume*2) {
 				continue
 			}
-			if volumeIdentifier == "COIN" && (volumeTarget-volume*msg.Asks[0].Price) > (cfg.Volume.MinBuyVolume*2) {
+			if cfg.Volume.VolumeIdentifier == "COIN" && ((volumeTarget-volume)*msg.Asks[0].Price) > (cfg.Volume.MinBuyVolume*2) {
 				continue
 			}
 		}
 
-		if !firstTradeComplete && size*msg.Asks[0].Price < cfg.Volume.FirstTrade && stableBalance > cfg.Volume.FirstTrade {
-			continue
+		if !firstTradeComplete && size*msg.Asks[0].Price < cfg.Volume.FirstTrade && stableBalance/2 > cfg.Volume.FirstTrade {
+			if cfg.Volume.VolumeIdentifier == "STABLE" {
+				if volumeTarget/2 > cfg.Volume.FirstTrade {
+					continue
+				}
+			} else {
+				if (volumeTarget/2)*msg.Asks[0].Price > cfg.Volume.FirstTrade {
+					continue
+				}
+			}
 		}
 		size, _ = utils.TruncFloat(size, qtyPrecision)
-
 		orderIdBuy, err := placeOrder(task, size, msg.Asks[0].Price, symbol, "Buy", "FOK")
 		if err != nil {
 			return
@@ -150,7 +161,7 @@ func startTradeTokens(task api.RequestData, cfg config.Config, success *int, bal
 		if err != nil {
 			return
 		}
-		fmt.Println(orderBuy)
+
 		if orderBuy.OrderStatus == "Cancelled" {
 			continue
 		}
@@ -161,7 +172,11 @@ func startTradeTokens(task api.RequestData, cfg config.Config, success *int, bal
 
 		sellPrice := msg.Bids[0].Price * cfg.Volume.ReductionMultiplier
 		sellPrice, _ = utils.TruncFloat(sellPrice, pricePrecision)
-		size -= utils.CastToFloat64(orderBuy.CumExecFee)
+		if orderBuy.CumExecFee == "" {
+			size -= size / 100
+		} else {
+			size -= utils.CastToFloat64(orderBuy.CumExecFee)
+		}
 		size, _ = utils.TruncFloat(size, qtyPrecision)
 
 		orderIdSell, err := placeOrder(task, size, sellPrice, symbol, "Sell", "IOC")
@@ -190,7 +205,6 @@ func startTradeTokens(task api.RequestData, cfg config.Config, success *int, bal
 			volume += utils.CastToFloat64(orderBuy.CumExecQty) + utils.CastToFloat64(orderSell.CumExecQty)
 		}
 
-		fmt.Println(msg)
 		if volume >= volumeTarget && coinBalance < symbolInfo.MinTradeQty {
 			break
 		}
@@ -254,7 +268,7 @@ func getOrderById(task api.RequestData, orderId string) (api.Order, error) {
 	//return api.Order{}, err
 }
 
-func getSize(msg ws.OrderBook, volume, volumeTarget, stableBalance float64) float64 {
+func getSize(msg ws.OrderBook, volume, volumeTarget, stableBalance float64, volumeIdentifier string) float64 {
 	var size float64
 
 	if volume-volumeTarget >= 0 {
@@ -266,8 +280,14 @@ func getSize(msg ws.OrderBook, volume, volumeTarget, stableBalance float64) floa
 	} else {
 		size = msg.Asks[0].Amount
 	}
-	if size*2 > volumeTarget-volume {
-		size = (volumeTarget - volume) / 2
+	if volumeIdentifier == "STABLE" {
+		if size*2*msg.Asks[0].Price > volumeTarget-volume {
+			size = ((volumeTarget - volume) / 2) / msg.Asks[0].Price
+		}
+	} else {
+		if size*2 > volumeTarget-volume {
+			size = (volumeTarget - volume) / 2
+		}
 	}
 
 	if size*msg.Asks[0].Price > stableBalance {
