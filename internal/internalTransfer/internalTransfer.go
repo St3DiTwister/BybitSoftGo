@@ -47,6 +47,7 @@ func StarterInternalTransfer(tasks *[]api.RequestData, cfg *config.Config) {
 			wg.Wait()
 		}
 	}
+	wg.Wait()
 	slog.Info("Success:", successesCount, "/", tasksCount)
 }
 

@@ -22,6 +22,7 @@ func StarterTradeTokens(tasks *[]api.RequestData, cfg *config.Config) {
 	var m sync.Mutex
 
 	count := 0
+	totalOrdersValue := 0.0
 	logger.SetupModuleLogger(moduleName, cfg.Debug)
 	tasksCount := len(*tasks)
 
@@ -34,7 +35,7 @@ func StarterTradeTokens(tasks *[]api.RequestData, cfg *config.Config) {
 
 	for _, task := range *tasks {
 
-		go startTradeTokens(task, *cfg, &wg, &m, &successesCount)
+		go startTradeTokens(task, *cfg, &wg, &m, &successesCount, &totalOrdersValue)
 		count += 1
 
 		wg.Add(1)
@@ -49,10 +50,17 @@ func StarterTradeTokens(tasks *[]api.RequestData, cfg *config.Config) {
 			wg.Wait()
 		}
 	}
+	wg.Wait()
+	if cfg.TradeTokens.Side == "Sell" {
+		slog.Info("Total revenue: ", totalOrdersValue, cfg.TradeTokens.Stable)
+	} else {
+		slog.Info("Total amount of purchase: ", totalOrdersValue, cfg.TradeTokens.TradeCoin)
+	}
+
 	slog.Info("Success:", successesCount, "/", tasksCount)
 }
 
-func startTradeTokens(task api.RequestData, cfg config.Config, wg *sync.WaitGroup, m *sync.Mutex, success *int) {
+func startTradeTokens(task api.RequestData, cfg config.Config, wg *sync.WaitGroup, m *sync.Mutex, success *int, totalOrdersValue *float64) {
 	defer wg.Done()
 	const op = "tradeTokens.startTradeTokens"
 	var Give, Get string
@@ -143,6 +151,9 @@ func startTradeTokens(task api.RequestData, cfg config.Config, wg *sync.WaitGrou
 	}
 
 	var message string
+	if order.CumExecValue == "" {
+		order.CumExecValue = utils.CastToString(utils.CastToFloat64(order.CumExecQty) * utils.CastToFloat64(order.AvgPrice))
+	}
 	if cfg.TradeTokens.Side == "Sell" {
 		message = fmt.Sprint("Sold ", order.CumExecQty, " "+Give, " at ", order.AvgPrice, " "+Give+". Revenue: ", order.CumExecValue, Get+".")
 	} else {
@@ -151,6 +162,7 @@ func startTradeTokens(task api.RequestData, cfg config.Config, wg *sync.WaitGrou
 
 	m.Lock()
 	*success += 1
+	*totalOrdersValue += utils.CastToFloat64(order.CumExecValue)
 	slog.Info("Success!", message, "Email:", task.Email)
 	m.Unlock()
 }

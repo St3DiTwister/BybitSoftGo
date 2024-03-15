@@ -18,6 +18,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/gookit/slog"
+	"math/rand"
 	"os"
 	"time"
 )
@@ -32,7 +33,7 @@ const appVersion = "v1.0"
 
 func Starter(taskNumber string) {
 	now := time.Now()
-
+	cfg = config.MustLoad()
 	switch taskNumber {
 	case "1":
 		checkBalance.StarterCheckBalance(&tasks, cfg)
@@ -100,6 +101,11 @@ func Init() {
 			continue
 		}
 		tasks = append(tasks, requestData)
+	}
+	if cfg.TaskShuffle {
+		rand.Shuffle(len(tasks), func(i, j int) {
+			tasks[i], tasks[j] = tasks[j], tasks[i]
+		})
 	}
 
 	elapsed := time.Since(now).Seconds()

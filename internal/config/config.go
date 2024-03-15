@@ -14,6 +14,7 @@ type Config struct {
 	DelayDeviation   float64          `yaml:"delayDeviation"`
 	ProxyType        string           `yaml:"proxyType"`
 	CheckProxy       bool             `yaml:"checkProxy"`
+	TaskShuffle      bool             `yaml:"taskShuffle"`
 	CheckBalance     CheckBalance     `yaml:"checkBalance"`
 	TradeTokens      TradeTokens      `yaml:"tradeTokens"`
 	OrdersHistory    OrdersHistory    `yaml:"ordersHistory"`

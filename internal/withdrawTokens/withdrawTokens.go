@@ -55,6 +55,7 @@ func StarterWithdrawTokens(tasks *[]api.RequestData, cfg *config.Config) {
 			wg.Wait()
 		}
 	}
+	wg.Wait()
 	slog.Info("Total withdrawn: ", totalWithdrawn, cfg.WithdrawTokens.Coin)
 	slog.Info("Success:", successesCount, "/", tasksCount)
 
@@ -64,7 +65,7 @@ func startWithdrawTokens(task api.RequestData, cfg config.Config, wg *sync.WaitG
 	defer wg.Done()
 	const op = "withdrawTokens.startWithdrawTokens"
 	var err error
-	if coinInfoResponse.RetMsg == "" {
+	if selectedChain == "" {
 		_, err = coinWithdrawInfo(task, cfg)
 		if err != nil {
 			return
@@ -120,6 +121,9 @@ func startWithdrawTokens(task api.RequestData, cfg config.Config, wg *sync.WaitG
 
 	withdrawFee, _ := strconv.ParseFloat(chains[selectedChain].WithdrawFee, 64)
 	amount := balance - withdrawFee
+
+	minAccuracy, _ := strconv.Atoi(chains[selectedChain].MinAccuracy)
+	amount, _ = utils.TruncFloat(amount, minAccuracy)
 
 	body, err = api.WithdrawToken(task,
 		cfg.WithdrawTokens.Coin,
