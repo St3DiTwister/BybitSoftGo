@@ -77,7 +77,7 @@ func StarterCheckBalance(tasks *[]api.RequestData, cfg *config.Config) {
 		return
 	}
 
-	cmd := exec.Command("cmd", "/"+string(path[0]), "start", path)
+	cmd := exec.Command("explorer", path)
 	err = cmd.Start()
 	if err != nil {
 		slog.Error("Cannot open excel file", fmt.Errorf("%s: %w", op, err))
@@ -130,12 +130,30 @@ func startCheckBalance(task api.RequestData, cfg config.Config, wg *sync.WaitGro
 		return
 	}
 
-	var tickerResponse api.TickerResponse
-	err = json.Unmarshal(body, &tickerResponse)
-	if err != nil {
+	var rawResponse api.TickerResponseRaw
+	if err := json.Unmarshal(body, &rawResponse); err != nil {
 		handler.OutputErr("Cannot unmarshal tickerResponse body", task.Email, err, op)
 		return
 	}
+
+	var tickers []api.CoinTicker
+	for _, rawTicker := range rawResponse.TickerResult.Tickers {
+		tickers = append(tickers, rawTicker.ToCoinTicker())
+	}
+
+	tickerResponse := api.TickerResponse{
+		CommonResponse: rawResponse.CommonResponse,
+		TickerResult: api.TickerResult{
+			Tickers: tickers,
+		},
+	}
+
+	//var tickerResponse api.TickerResponse
+	//err = json.Unmarshal(body, &tickerResponse)
+	//if err != nil {
+	//	handler.OutputErr("Cannot unmarshal tickerResponse body", task.Email, err, op)
+	//	return
+	//}
 
 	err = tickerResponse.CheckSuccess()
 	if err != nil {

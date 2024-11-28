@@ -6,7 +6,7 @@ require (
 	github.com/gookit/slog v0.5.4
 	github.com/gorilla/websocket v1.5.1
 	github.com/ilyakaznacheev/cleanenv v1.5.0
-	github.com/mattn/go-sqlite3 v1.14.18
+	github.com/mattn/go-sqlite3 v1.14.23
 	github.com/satori/go.uuid v1.2.0
 	github.com/xuri/excelize/v2 v2.8.0
 )

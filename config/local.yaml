@@ -5,12 +5,14 @@
 # delayDeviation - разброс задержки в меньшую сторону
 # proxyType - указание типа прокси
 # checkProxy - отправка тестового запроса на сайт `ifconfig.me` для проверки соответствия ip и работоспособности proxy.
-thread: 1
+# taskShuffle - перемешивает таски случайным образом (true/false)
+thread: 4
 debug: true
 delay: 0
 delayDeviation: 0
 proxyType: socks5
-checkProxy: false
+checkProxy: true
+taskShuffle: true
 
 # --------------------- Check Balance ----------------------- #
 # limit - лимит эквивалента цены токена в долларах, если выставлено 1, значит покажутся токены, цена которых >1$
@@ -22,20 +24,21 @@ checkBalance:
 # amount - количество имеющихся токенов учавствующих в сделке (для покупки указываем кол-во стейбла, для продажи кол-во токена). Значение 0 равняется all
 # amountDeviation - разброс количества токенов в меньшую сторону
 tradeTokens:
-  coinPair: BNB-USDT
-  percentListing: 0.01
+  coinPair: MNT-USDT
+  percentListing: 0
   amount: 0
   amountDeviation: 0
 
 # --------------------- Orders History ---------------------- #
 # coinPair - выбирает нужную торговую пару для получения истории, если нужны все пары, оставить значение пустым
-# amountOrders - количество ордеров в истории, возможное значение от 0 до 50 (unified) или от 0 до 500 (spot). 0 равняется максимальному значению
+# amountOrders - количество ордеров в истории, возможное значение от 0 до 50 (unified) или от 0 до 30 (spot). 0 равняется максимальному значению
+# Показывает сделки за последние 7 дней
 ordersHistory:
-  coinPair:
-  amountOrders: 0
+  coinPair: PUFFER-USDT
+  amountOrders: 50
 
 # --------------------- Withdraw Tokens --------------------- #
-# amount - количество токенов для выврода. 0 равняется all
+# amount - количество токенов для вывода. 0 равняется all
 # accountType - тип аккаунта, с которого произвести вывод, возможные значения SPOT/FUND. Если аккаунт UNIFIED, параметр игнорируется и равняется FUND
 withdrawTokens:
   coin: USDT
@@ -49,17 +52,17 @@ withdrawTokens:
 # volumeIdentifier - идентификатор накрутки объёма, возможные значения COIN/STABLE. Объём будет достигаться по нужному идентификатору.
 # volumeDeviation - разброс торгового объёма в меньшую сторону
 # minBuyVolume - задаёт минимальную покупку монеты в STABLE COIN (USDT/USDC)!!!!!
-# firstTrade - задаёт ограничение первого трейда в STABLE COIN (USDT/USDC)!!!!!!!!
+# firstTrade - задаёт ограничение первого трейда в STABLE COIN (USDT/USDC)!!!!!!!! Игнорируется, если (volume / 2 * price) < firstTrade
 volume:
-  coinPair: BNB-USDT
+  coinPair: MNT-USDT
   minSpread: 0.01
-  reductionMultiplier: 0.98
+  reductionMultiplier: 0.99
   totalVolume: 50
-  volumeIdentifier: STABLE
-  volumeDeviation: 10.00
-  minBuyVolume: 0
-  firstTrade: 0
+  volumeIdentifier: COIN
+  volumeDeviation: 4.5555
+  minBuyVolume: 10
+  firstTrade: 20
 
 # ---------------------- Internal Transfer ------------------ #
 internalTransfer:
-  coin: USDT
+  coin: PUFFER

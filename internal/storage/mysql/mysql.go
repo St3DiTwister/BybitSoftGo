@@ -3,47 +3,66 @@ package mysql
 import (
 	"BybitSoft/internal/storage/server"
 	"database/sql"
+	"fmt"
+	"golang.org/x/crypto/ssh"
+
 	"github.com/go-sql-driver/mysql"
 	_ "github.com/go-sql-driver/mysql"
+	"time"
 )
 
 type Storage struct {
 	db *sql.DB
 }
 
-func Access() bool {
-	type softAccess struct {
-		id     int
-		access string
+func createSSHClient(user, password, host string, port int) (*ssh.Client, error) {
+	config := &ssh.ClientConfig{
+		User: user,
+		Auth: []ssh.AuthMethod{
+			ssh.Password(password),
+		},
+		HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 	}
+
+	address := fmt.Sprintf("%s:%d", host, port)
+	conn, err := ssh.Dial("tcp", address, config)
+	if err != nil {
+		return nil, fmt.Errorf("failed to dial: %w", err)
+	}
+
+	return conn, nil
+}
+
+func SqlCheckAccess(uuid string) (bool, error) {
 	cfg := mysql.Config{
-		User:   "st3ditwister",
-		Passwd: "15162342qwe",
-		Net:    "tcp",
-		Addr:   "185.219.41.110:3306",
-		DBName: "reserve",
+		User:         "soft",
+		Passwd:       "8SSNvm3xYlMz3nO",
+		Net:          "tcp",
+		Addr:         "91.142.75.131",
+		DBName:       "Accesses",
+		Timeout:      15 * time.Second,
+		ReadTimeout:  15 * time.Second,
+		WriteTimeout: 15 * time.Second,
 	}
 	db, err := sql.Open("mysql", cfg.FormatDSN())
 	if err != nil {
-		return false
+		return false, err
 	}
 	defer db.Close()
+
 	pingErr := db.Ping()
 	if pingErr != nil {
-		return false
+		return false, pingErr
 	}
-	res, err := db.Query("SELECT * FROM softAccess where id=1")
-	sa := softAccess{}
-	res.Next()
-	err = res.Scan(&sa.id, &sa.access)
+
+	query := "SELECT COUNT(UUID) FROM BybitSoft WHERE UUID = ?"
+	var count int
+	err = db.QueryRow(query, uuid).Scan(&count)
 	if err != nil {
-		return false
+		return false, err
 	}
-	if sa.access == "true" {
-		return true
-	} else {
-		return false
-	}
+
+	return count == 1, nil
 }
 
 func NewVersionExists(currentVersion string) bool {

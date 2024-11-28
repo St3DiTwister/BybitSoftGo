@@ -5,7 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"github.com/mattn/go-sqlite3"
+	_ "github.com/mattn/go-sqlite3"
 )
 
 type Storage struct {
@@ -58,9 +58,8 @@ func (s *Storage) SaveAccount(email, typeAccount string) (int64, error) {
 
 	res, err := stmt.Exec(email, typeAccount)
 	if err != nil {
-		var sqliteErr sqlite3.Error
-		if errors.As(err, &sqliteErr) && sqliteErr.ExtendedCode == sqlite3.ErrConstraintUnique {
-			return 0, fmt.Errorf("%s:%w", op, storage.ErrAccountExists)
+		if err.Error() == "UNIQUE constraint failed: accounts.email" {
+			return 0, fmt.Errorf("%s: %w", op, storage.ErrAccountExists)
 		}
 		return 0, fmt.Errorf("%s:%w", op, err)
 	}

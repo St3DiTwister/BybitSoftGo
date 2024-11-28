@@ -70,7 +70,7 @@ func StarterOrdersHistory(tasks *[]api.RequestData, cfg *config.Config) {
 		return
 	}
 
-	cmd := exec.Command("cmd", "/"+string(path[0]), "start", path)
+	cmd := exec.Command("explorer", path)
 	err = cmd.Start()
 	if err != nil {
 		slog.Error("Cannot open excel file", fmt.Errorf("%s: %w", op, err))

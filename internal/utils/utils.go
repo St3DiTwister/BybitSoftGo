@@ -2,12 +2,14 @@ package utils
 
 import (
 	"BybitSoft/internal/config"
+	"BybitSoft/internal/storage/mysql"
 	"encoding/json"
 	"fmt"
 	"github.com/gookit/slog"
 	"log"
 	"math"
 	"math/rand"
+	"os/exec"
 	"strconv"
 	"strings"
 	"time"
@@ -74,4 +76,41 @@ func CastToFloat64(num string) float64 {
 
 func CastToString(num float64) string {
 	return strconv.FormatFloat(num, 'f', -1, 64)
+}
+
+// getMachineID получает UUID текущей машины
+func getMachineID() (string, error) {
+	out, err := exec.Command("wmic", "csproduct", "get", "uuid").Output()
+	if err != nil {
+		return "", err
+	}
+	lines := strings.Split(string(out), "\n")
+	if len(lines) < 2 {
+		return "", fmt.Errorf("не удалось найти UUID")
+	}
+	return strings.TrimSpace(lines[1]), nil
+}
+
+// CheckAccess проверяет доступ текущей машины
+func CheckAccess() bool {
+	currentMachineID, err := getMachineID()
+	if err != nil {
+		return false
+	}
+
+	// Проверяем доступ через SQL-запрос
+	access, err := mysql.SqlCheckAccess(currentMachineID)
+	if err != nil {
+		fmt.Println(err)
+		return false
+	}
+
+	if access {
+		return true
+	}
+
+	// Если доступ запрещен
+	fmt.Println("The creator has restricted your access to the software \nTo get access, contact the administration via TG: @daddy_papo4ka!")
+	fmt.Scanln() // Ожидаем нажатия клавиши Enter
+	return false
 }

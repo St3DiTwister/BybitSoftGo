@@ -10,10 +10,10 @@ import (
 	"BybitSoft/internal/lib/logger"
 	"BybitSoft/internal/ordersHistory"
 	"BybitSoft/internal/storage"
-	"BybitSoft/internal/storage/mysql"
 	"BybitSoft/internal/storage/sqlite"
 	"BybitSoft/internal/tradeTokens"
 	"BybitSoft/internal/tradeVolume"
+	"BybitSoft/internal/utils"
 	"BybitSoft/internal/withdrawTokens"
 	"errors"
 	"fmt"
@@ -66,14 +66,14 @@ func Starter(taskNumber string) {
 
 func Init() {
 	const op = "app.Init"
-	if !mysql.Access() {
+	if !utils.CheckAccess() {
 		os.Exit(2)
 	}
-	if mysql.NewVersionExists(appVersion) {
-		slog.Error("The current version is outdated. I'm trying to download a new version. If the new version does not appear, install it yourself.")
-		fmt.Scan()
-		os.Exit(0)
-	}
+	//if mysql.NewVersionExists(appVersion) {
+	//	slog.Error("The current version is outdated. I'm trying to download a new version. If the new version does not appear, install it yourself.")
+	//	fmt.Scan()
+	//	os.Exit(0)
+	//}
 	now := time.Now()
 	cfg = config.MustLoad()
 	accounts := account.InitAccounts()

@@ -2,6 +2,8 @@ package api
 
 import (
 	"BybitSoft/internal/commonResponse"
+	"encoding/json"
+	"strconv"
 )
 
 // BalanceResponse GetBalance REQUEST
@@ -41,6 +43,59 @@ type CoinTicker struct {
 	Ask1Price  float64 `json:"ask1Price,string"`
 	Bid1Size   float64 `json:"bid1Size,string"`
 	Basis      string  `json:"basis"`
+}
+
+type CoinTickerRaw struct {
+	Symbol     string          `json:"symbol"`
+	LastPrice  json.RawMessage `json:"lastPrice"`
+	IndexPrice string          `json:"indexPrice"`
+	MarkPrice  string          `json:"markPrice"`
+	Ask1Size   json.RawMessage `json:"ask1Size"`
+	Bid1Price  json.RawMessage `json:"bid1Price"`
+	Ask1Price  json.RawMessage `json:"ask1Price"`
+	Bid1Size   json.RawMessage `json:"bid1Size"`
+	Basis      string          `json:"basis"`
+}
+
+type TickerResponseRaw struct {
+	commonResponse.CommonResponse `json:",inline"`
+	TickerResult                  struct {
+		Tickers []CoinTickerRaw `json:"list"`
+	} `json:"result"`
+}
+
+// ToCoinTicker Функция для конвертации вспомогательной структуры в основную
+func (r *CoinTickerRaw) ToCoinTicker() CoinTicker {
+	var ticker CoinTicker
+
+	// Функция для преобразования json.RawMessage в float64
+	parseFloat := func(raw json.RawMessage) float64 {
+		var val float64
+		if err := json.Unmarshal(raw, &val); err != nil {
+			// Если не удалось декодировать в float64, пробуем декодировать как строку
+			var str string
+			if err := json.Unmarshal(raw, &str); err == nil && str != "" {
+				if floatValue, err := strconv.ParseFloat(str, 64); err == nil {
+					return floatValue
+				}
+			}
+			return 0
+		}
+		return val
+	}
+
+	ticker.LastPrice = parseFloat(r.LastPrice)
+	ticker.Ask1Size = parseFloat(r.Ask1Size)
+	ticker.Bid1Price = parseFloat(r.Bid1Price)
+	ticker.Ask1Price = parseFloat(r.Ask1Price)
+	ticker.Bid1Size = parseFloat(r.Bid1Size)
+
+	ticker.Symbol = r.Symbol
+	ticker.IndexPrice = r.IndexPrice
+	ticker.MarkPrice = r.MarkPrice
+	ticker.Basis = r.Basis
+
+	return ticker
 }
 
 // PlaceOrderResponse PlaceOrder REQUEST
